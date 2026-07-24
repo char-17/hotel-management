@@ -1,46 +1,55 @@
 package com.hotel_management.service;
 
+import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Employee;
 import com.hotel_management.repository.EmployeeRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
-
 
 @Service
 public class EmployeeService {
 
-    @Autowired
-    private EmployeeRepository employeeRepository;
+    private final EmployeeRepository employeeRepository;
 
+    public EmployeeService(EmployeeRepository employeeRepository) {
+        this.employeeRepository = employeeRepository;
+    }
+
+    @Transactional
     public Employee createEmployee(Employee employee) {
         return employeeRepository.save(employee);
     }
 
+    @Transactional(readOnly = true)
     public Employee getEmployeeById(Long employeeId) {
-        Optional<Employee> employee = employeeRepository.findById(employeeId);
-        return employee.orElse(null);
+        return employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new MyResourceNotFoundException("Employee not found with id: " + employeeId));
     }
 
-    public Employee updateEmployee(Long employeeId,Employee employeeDetails) {
+    @Transactional
+    public Employee updateEmployee(Long employeeId, Employee employeeDetails) {
+        /* Fetch existing employee or throw 404 */
         Employee employee = getEmployeeById(employeeId);
-        if(employee !=null){
-            employee.setFirstName(employeeDetails.getFirstName());
-            employee.setLastName(employeeDetails.getLastName());
-            employee.setRole(employeeDetails.getRole());
-            employee.setEmail(employeeDetails.getEmail());
-            employee.setPhone(employeeDetails.getPhone());
-            employee.setSalary(employeeDetails.getSalary());
-            return employeeRepository.save(employee);
-        }
-        return null;
+        employee.setFirstName(employeeDetails.getFirstName());
+        employee.setLastName(employeeDetails.getLastName());
+        employee.setRole(employeeDetails.getRole());
+        employee.setEmail(employeeDetails.getEmail());
+        employee.setPhone(employeeDetails.getPhone());
+        employee.setSalary(employeeDetails.getSalary());
+        return employeeRepository.save(employee);
     }
+
+    @Transactional
     public void deleteEmployee(Long employeeId) {
+        if (!employeeRepository.existsById(employeeId)) {
+            throw new MyResourceNotFoundException("Employee not found with id: " + employeeId);
+        }
         employeeRepository.deleteById(employeeId);
     }
 
+    @Transactional(readOnly = true)
     public List<Employee> listEmployees() {
         return employeeRepository.findAll();
     }

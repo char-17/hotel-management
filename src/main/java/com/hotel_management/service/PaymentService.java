@@ -1,43 +1,53 @@
 package com.hotel_management.service;
 
+import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Payment;
 import com.hotel_management.repository.PaymentRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class PaymentService {
 
-    @Autowired
-    private PaymentRepository paymentRepository;
+    private final PaymentRepository paymentRepository;
 
-    public Payment createPayment(Payment payment){
+    public PaymentService(PaymentRepository paymentRepository) {
+        this.paymentRepository = paymentRepository;
+    }
+
+    @Transactional
+    public Payment createPayment(Payment payment) {
         return paymentRepository.save(payment);
     }
 
-    public Payment getPaymentById(Long paymentId){
-        Optional<Payment> payment = paymentRepository.findById(paymentId);
-        return payment.orElse(null);
-    }
-    public Payment updatePayment(Long paymentId, Payment paymentDetails) {
-        Payment payment = getPaymentById(paymentId);
-        if (payment != null) {
-            payment.setPaymentDate(paymentDetails.getPaymentDate());
-            payment.setAmount(paymentDetails.getAmount());
-            payment.setPaymentMethod(paymentDetails.getPaymentMethod());
-            payment.setInvoice(paymentDetails.getInvoice());
-            return paymentRepository.save(payment);
-        }
-        return null;
+    @Transactional(readOnly = true)
+    public Payment getPaymentById(Long paymentId) {
+        return paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new MyResourceNotFoundException("Payment not found with id: " + paymentId));
     }
 
+    @Transactional
+    public Payment updatePayment(Long paymentId, Payment paymentDetails) {
+        /* Fetch existing payment or throw 404 */
+        Payment payment = getPaymentById(paymentId);
+        payment.setPaymentDate(paymentDetails.getPaymentDate());
+        payment.setAmount(paymentDetails.getAmount());
+        payment.setPaymentMethod(paymentDetails.getPaymentMethod());
+        payment.setInvoice(paymentDetails.getInvoice());
+        return paymentRepository.save(payment);
+    }
+
+    @Transactional
     public void deletePayment(Long paymentId) {
+        if (!paymentRepository.existsById(paymentId)) {
+            throw new MyResourceNotFoundException("Payment not found with id: " + paymentId);
+        }
         paymentRepository.deleteById(paymentId);
     }
 
+    @Transactional(readOnly = true)
     public List<Payment> listPayments() {
         return paymentRepository.findAll();
     }

@@ -6,6 +6,7 @@ import com.hotel_management.dtoRequestResponse.UserRegisterRequestDTO;
 import com.hotel_management.dtoRequestResponse.UserRegisterResponseDTO;
 import com.hotel_management.service.LoginService;
 import com.hotel_management.service.RegistrationService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,7 +25,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserRegisterResponseDTO> registerUser(@RequestBody UserRegisterRequestDTO request) {
+    public ResponseEntity<UserRegisterResponseDTO> registerUser(@Valid @RequestBody UserRegisterRequestDTO request) {
 
         UserRegisterResponseDTO response = new UserRegisterResponseDTO();
 
@@ -56,7 +57,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(@RequestBody LoginRequestDTO loginDTO) {
+    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO loginDTO) {
         LoginResponseDTO response = new LoginResponseDTO();
         response = loginService.login(loginDTO);
         return ResponseEntity.ok(response);

@@ -1,43 +1,53 @@
 package com.hotel_management.service;
 
+import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Invoice;
 import com.hotel_management.repository.InvoiceRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class InvoiceService {
 
-    @Autowired
-    private InvoiceRepository invoiceRepository;
+    private final InvoiceRepository invoiceRepository;
 
+    public InvoiceService(InvoiceRepository invoiceRepository) {
+        this.invoiceRepository = invoiceRepository;
+    }
+
+    @Transactional
     public Invoice createInvoice(Invoice invoice) {
         return invoiceRepository.save(invoice);
     }
 
+    @Transactional(readOnly = true)
     public Invoice getInvoiceById(Long invoiceId) {
-        Optional<Invoice> invoice = invoiceRepository.findById(invoiceId);
-        return invoice.orElse(null);
-    }
-    public Invoice updateInvoice(Long invoiceId, Invoice invoiceDetails) {
-        Invoice invoice = getInvoiceById(invoiceId);
-        if (invoice != null) {
-            invoice.setAmount(invoiceDetails.getAmount());
-            invoice.setDate(invoiceDetails.getDate());
-            invoice.setPaymentStatus(invoiceDetails.getPaymentStatus());
-            invoice.setReservation(invoiceDetails.getReservation());
-            return invoiceRepository.save(invoice);
-        }
-        return null;
+        return invoiceRepository.findById(invoiceId)
+                .orElseThrow(() -> new MyResourceNotFoundException("Invoice not found with id: " + invoiceId));
     }
 
+    @Transactional
+    public Invoice updateInvoice(Long invoiceId, Invoice invoiceDetails) {
+        /* Fetch existing invoice or throw 404 */
+        Invoice invoice = getInvoiceById(invoiceId);
+        invoice.setAmount(invoiceDetails.getAmount());
+        invoice.setDate(invoiceDetails.getDate());
+        invoice.setPaymentStatus(invoiceDetails.getPaymentStatus());
+        invoice.setReservation(invoiceDetails.getReservation());
+        return invoiceRepository.save(invoice);
+    }
+
+    @Transactional
     public void deleteInvoice(Long invoiceId) {
+        if (!invoiceRepository.existsById(invoiceId)) {
+            throw new MyResourceNotFoundException("Invoice not found with id: " + invoiceId);
+        }
         invoiceRepository.deleteById(invoiceId);
     }
 
+    @Transactional(readOnly = true)
     public List<Invoice> listInvoices() {
         return invoiceRepository.findAll();
     }

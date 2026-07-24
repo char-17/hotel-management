@@ -1,48 +1,56 @@
 package com.hotel_management.service;
 
-
+import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Guest;
 import com.hotel_management.repository.GuestRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class GuestService {
 
-    @Autowired
-    private GuestRepository guestRepository;
+    private final GuestRepository guestRepository;
 
-    public Guest createGuest(Guest guest){
+    public GuestService(GuestRepository guestRepository) {
+        this.guestRepository = guestRepository;
+    }
+
+    @Transactional
+    public Guest createGuest(Guest guest) {
         return guestRepository.save(guest);
     }
 
-    public Guest getGuestById(long guestId){
-        Optional<Guest> guest = guestRepository.findById(guestId);
-        return guest.orElse(null);
+    @Transactional(readOnly = true)
+    public Guest getGuestById(Long guestId) {
+        return guestRepository.findById(guestId)
+                .orElseThrow(() -> new MyResourceNotFoundException("Guest not found with id: " + guestId));
     }
 
-    public Guest updateGuest(Long guestId, Guest guestDetails){
+    @Transactional
+    public Guest updateGuest(Long guestId, Guest guestDetails) {
+        /* Fetch existing guest or throw 404 */
         Guest guest = getGuestById(guestId);
-        if(guest !=null){
-            guest.setFirstName(guestDetails.getFirstName());
-            guest.setLastName(guestDetails.getLastName());
-            guest.setEmail(guestDetails.getEmail());
-            guest.setPhone(guestDetails.getPhone());
-            guest.setAddress(guestDetails.getAddress());
-            guest.setDateOfBirth(guestDetails.getDateOfBirth());
-            return guestRepository.save(guest);
-        }
-        return null;
+        guest.setFirstName(guestDetails.getFirstName());
+        guest.setLastName(guestDetails.getLastName());
+        guest.setEmail(guestDetails.getEmail());
+        guest.setPhone(guestDetails.getPhone());
+        guest.setAddress(guestDetails.getAddress());
+        guest.setDateOfBirth(guestDetails.getDateOfBirth());
+        return guestRepository.save(guest);
     }
 
-    public void deleteGuest(Long guestId){
+    @Transactional
+    public void deleteGuest(Long guestId) {
+        if (!guestRepository.existsById(guestId)) {
+            throw new MyResourceNotFoundException("Guest not found with id: " + guestId);
+        }
         guestRepository.deleteById(guestId);
     }
 
-    public List<Guest> listGuest(){
+    @Transactional(readOnly = true)
+    public List<Guest> listGuests() {
         return guestRepository.findAll();
     }
 }
