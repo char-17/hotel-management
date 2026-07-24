@@ -6,10 +6,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("/invoices")
+/* Standardized: /api/invoices — was /invoices */
+@RequestMapping("/api/invoices")
+/* Admins and managers can manage invoices */
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class InvoiceController {
     @Autowired
     private InvoiceService invoiceService;

@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
 
-    // Чтобы исключить текущего пользователя по id (при обновлении):
+    // Exclude current user by id (uniqueness check during update):
     boolean existsByUsernameAndIdNot(String username, Long id);
 
     List<User> findByRole(Integer role);

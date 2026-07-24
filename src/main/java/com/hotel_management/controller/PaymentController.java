@@ -6,10 +6,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("/payments")
+/* Standardized: /api/payments — was /payments */
+@RequestMapping("/api/payments")
+/* Admins and managers can manage payments */
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class PaymentController {
 
     @Autowired

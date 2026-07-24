@@ -8,11 +8,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/auth/guests")
-@CrossOrigin(origins = "http://localhost:4200")
+/* Standardized: /api/guests — was /api/auth/guests */
+@RequestMapping("/api/guests")
+/* Admins and managers can manage guest records */
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class GuestController {
     @Autowired
     private UserRepository userRepository;
@@ -22,17 +26,24 @@ public class GuestController {
         return userRepository.findByRole(UserRole.GUEST.getValue());
     }
 
-    @PostMapping("/api/auth/create_guest")
+    /* Fixed: was /api/auth/create_guest — now relative to class-level /api/guests */
+    @PostMapping
     public User createGuest(@RequestBody User user) {
         user.setRole(UserRole.GUEST.getValue());
         return userRepository.save(user);
     }
 
+    /* Fixed: update now preserves all User fields instead of only username/password */
     @PutMapping("/{id}")
     public User updateGuest(@PathVariable Long id, @RequestBody User userDetails) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Guest not found"));
+        user.setFirstName(userDetails.getFirstName());
+        user.setLastName(userDetails.getLastName());
         user.setUsername(userDetails.getUsername());
-        user.setPassword(userDetails.getPassword());
+        user.setEmail(userDetails.getEmail());
+        user.setGender(userDetails.getGender());
+        user.setDateOfBirth(userDetails.getDateOfBirth());
+        /* Role stays GUEST — don't allow role change via this endpoint */
         user.setRole(UserRole.GUEST.getValue());
         return userRepository.save(user);
     }

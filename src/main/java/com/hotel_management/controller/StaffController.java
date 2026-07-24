@@ -8,11 +8,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/staff")
-@CrossOrigin(origins = "http://localhost:4200")
+/* Only admins can manage staff accounts */
+@PreAuthorize("hasRole('ADMIN')")
 public class StaffController {
 
     @Autowired
@@ -29,11 +32,17 @@ public class StaffController {
         return userRepository.save(user);
     }
 
+    /* Fixed: update now preserves all User fields instead of only username/password */
     @PutMapping("/{id}")
     public User updateStaff(@PathVariable Long id, @RequestBody User userDetails) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Staff not found"));
+        user.setFirstName(userDetails.getFirstName());
+        user.setLastName(userDetails.getLastName());
         user.setUsername(userDetails.getUsername());
-        user.setPassword(userDetails.getPassword());
+        user.setEmail(userDetails.getEmail());
+        user.setGender(userDetails.getGender());
+        user.setDateOfBirth(userDetails.getDateOfBirth());
+        /* Role stays STAFF — don't allow role change via this endpoint */
         user.setRole(UserRole.STAFF.getValue());
         return userRepository.save(user);
     }

@@ -6,10 +6,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("/housekeeping")
+/* Standardized: /api/housekeeping — was /housekeeping */
+@RequestMapping("/api/housekeeping")
+/* Admins, managers, and staff can handle housekeeping tasks */
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'STAFF')")
 public class HousekeepingController {
 
     @Autowired

@@ -7,10 +7,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("employees")
+/* Standardized: /api/employees — was /employees */
+@RequestMapping("/api/employees")
+/* Admins and managers can manage employees */
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class EmployeeController {
     @Autowired
     private EmployeeService employeeService;

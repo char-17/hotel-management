@@ -18,7 +18,6 @@ public class UserRegisterRequestDTO {
     private LocalDate dateOfBirth;
 
     public LocalDate getDateOfBirth() {
-        System.out.println("date of birth in Request object"+ dateOfBirth);
         return dateOfBirth;
     }
 

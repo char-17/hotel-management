@@ -8,17 +8,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/auth")
-@CrossOrigin(origins = {"http://localhost:4200", "http://localhost:8080"})
+/* Standardized: /api/users — was /api/auth with /users subpaths */
+@RequestMapping("/api/users")
+/* Only admins can manage user accounts */
+@PreAuthorize("hasRole('ADMIN')")
 public class UsersController {
 
     @Autowired
     private UserService userService;
 
-    @GetMapping("/users")
+    @GetMapping
     public ResponseEntity<List<User>> getAllUsers() {
         try {
             List<User> users = userService.getAllUsers();
@@ -28,7 +32,7 @@ public class UsersController {
         }
     }
 
-    @PutMapping("/users/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody User user) {
         try {
             User updated = userService.updateUser(id, user);
@@ -39,19 +43,19 @@ public class UsersController {
             if (message.contains("Username")) {
                 return ResponseEntity
                         .badRequest()
-                        .body("Пользователь с таким username уже существует");
+                        .body("A user with this username already exists");
             }
 
             if (message.contains("not found")) {
                 return ResponseEntity
                         .status(HttpStatus.NOT_FOUND)
-                        .body("Пользователь с ID " + id + " не найден");
+                        .body("User with ID " + id + " not found");
             }
 
-            // Ошибка по умолчанию
+            // Default error response
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Ошибка при обновлении пользователя");
+                    .body("Error updating user");
         }
     }
 

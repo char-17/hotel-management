@@ -6,11 +6,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/auth/rooms")
-@CrossOrigin(origins = "http://localhost:4200")
+/* Standardized: /api/rooms — was /api/auth/rooms */
+@RequestMapping("/api/rooms")
+/* Admins and managers can manage rooms */
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class RoomController {
 
     @Autowired
@@ -43,21 +47,10 @@ public class RoomController {
         return ResponseEntity.noContent().build();
     }
 
+    /* Fixed: was returning 404 on empty list due to return inside for-loop */
     @GetMapping
     public ResponseEntity<List<Room>> listRooms() {
         List<Room> rooms = roomService.listRooms();
-        if (rooms != null) {
-
-            for(Room room : rooms) {
-                System.out.println("Rooms" + room);
-                return ResponseEntity.ok(rooms);
-            }
-        }
-        else
-        {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.notFound().build();
-
+        return ResponseEntity.ok(rooms != null ? rooms : List.of());
     }
 }
