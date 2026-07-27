@@ -1,6 +1,8 @@
 package com.hotel_management.repository;
 
 import com.hotel_management.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -15,4 +17,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByUsernameAndIdNot(String username, Long id);
 
     List<User> findByRole(Integer role);
+
+    /* Paginated version for API list endpoints */
+    Page<User> findByRole(Integer role, Pageable pageable);
 }

@@ -2,13 +2,13 @@ package com.hotel_management.controller;
 
 import com.hotel_management.model.Invoice;
 import com.hotel_management.service.InvoiceService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-
-import java.util.List;
 
 @RestController
 /* Standardized: /api/invoices — was /invoices */
@@ -16,25 +16,29 @@ import java.util.List;
 /* Admins and managers can manage invoices */
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class InvoiceController {
-    @Autowired
-    private InvoiceService invoiceService;
+
+    private final InvoiceService invoiceService;
+
+    /* Constructor injection — replaces @Autowired field injection */
+    public InvoiceController(InvoiceService invoiceService) {
+        this.invoiceService = invoiceService;
+    }
 
     @PostMapping
     public ResponseEntity<Invoice> createInvoice(@RequestBody Invoice invoice) {
-        Invoice createdInvoice = invoiceService.createInvoice(invoice);
-        return ResponseEntity.ok(createdInvoice);
+        return ResponseEntity.ok(invoiceService.createInvoice(invoice));
     }
 
     @GetMapping("/{invoiceId}")
     public ResponseEntity<Invoice> getInvoice(@PathVariable Long invoiceId) {
-        Invoice invoice = invoiceService.getInvoiceById(invoiceId);
-        return invoice != null ? ResponseEntity.ok(invoice) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(invoiceService.getInvoiceById(invoiceId));
     }
 
     @PutMapping("/{invoiceId}")
     public ResponseEntity<Invoice> updateInvoice(@PathVariable Long invoiceId, @RequestBody Invoice invoiceDetails) {
-        Invoice updatedInvoice = invoiceService.updateInvoice(invoiceId, invoiceDetails);
-        return updatedInvoice != null ? ResponseEntity.ok(updatedInvoice) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(invoiceService.updateInvoice(invoiceId, invoiceDetails));
     }
 
     @DeleteMapping("/{invoiceId}")
@@ -43,9 +47,9 @@ public class InvoiceController {
         return ResponseEntity.noContent().build();
     }
 
+    /* Paginated invoices list — e.g. GET /api/invoices?page=0&size=20 */
     @GetMapping
-    public ResponseEntity<List<Invoice>> listInvoices() {
-        List<Invoice> invoices = invoiceService.listInvoices();
-        return ResponseEntity.ok(invoices);
+    public ResponseEntity<Page<Invoice>> listInvoices(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(invoiceService.listInvoices(pageable));
     }
 }

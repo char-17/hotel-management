@@ -2,13 +2,13 @@ package com.hotel_management.controller;
 
 import com.hotel_management.model.Payment;
 import com.hotel_management.service.PaymentService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-
-import java.util.List;
 
 @RestController
 /* Standardized: /api/payments — was /payments */
@@ -17,25 +17,28 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class PaymentController {
 
-    @Autowired
-    private PaymentService paymentService;
+    private final PaymentService paymentService;
+
+    /* Constructor injection — replaces @Autowired field injection */
+    public PaymentController(PaymentService paymentService) {
+        this.paymentService = paymentService;
+    }
 
     @PostMapping
     public ResponseEntity<Payment> createPayment(@RequestBody Payment payment) {
-        Payment createdPayment = paymentService.createPayment(payment);
-        return ResponseEntity.ok(createdPayment);
+        return ResponseEntity.ok(paymentService.createPayment(payment));
     }
 
     @GetMapping("/{paymentId}")
     public ResponseEntity<Payment> getPayment(@PathVariable Long paymentId) {
-        Payment payment = paymentService.getPaymentById(paymentId);
-        return payment != null ? ResponseEntity.ok(payment) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(paymentService.getPaymentById(paymentId));
     }
 
     @PutMapping("/{paymentId}")
     public ResponseEntity<Payment> updatePayment(@PathVariable Long paymentId, @RequestBody Payment paymentDetails) {
-        Payment updatedPayment = paymentService.updatePayment(paymentId, paymentDetails);
-        return updatedPayment != null ? ResponseEntity.ok(updatedPayment) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(paymentService.updatePayment(paymentId, paymentDetails));
     }
 
     @DeleteMapping("/{paymentId}")
@@ -44,9 +47,9 @@ public class PaymentController {
         return ResponseEntity.noContent().build();
     }
 
+    /* Paginated payments list — e.g. GET /api/payments?page=0&size=20 */
     @GetMapping
-    public ResponseEntity<List<Payment>> listPayments() {
-        List<Payment> payments = paymentService.listPayments();
-        return ResponseEntity.ok(payments);
+    public ResponseEntity<Page<Payment>> listPayments(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(paymentService.listPayments(pageable));
     }
 }

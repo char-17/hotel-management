@@ -4,13 +4,13 @@ import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.User;
 import com.hotel_management.model.enums.UserRole;
 import com.hotel_management.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-
-import java.util.List;
 
 @RestController
 /* Standardized: /api/guests — was /api/auth/guests */
@@ -18,22 +18,27 @@ import java.util.List;
 /* Admins and managers can manage guest records */
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class GuestController {
-    @Autowired
-    private UserRepository userRepository;
 
-    @GetMapping
-    public List<User> getAllGuests() {
-        return userRepository.findByRole(UserRole.GUEST.getValue());
+    private final UserRepository userRepository;
+
+    /* Constructor injection — replaces @Autowired field injection */
+    public GuestController(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
-    /* Fixed: was /api/auth/create_guest — now relative to class-level /api/guests */
+    /* Paginated guests list — e.g. GET /api/guests?page=0&size=20 */
+    @GetMapping
+    public ResponseEntity<Page<User>> getAllGuests(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(userRepository.findByRole(UserRole.GUEST.getValue(), pageable));
+    }
+
     @PostMapping
     public User createGuest(@RequestBody User user) {
+        /* Force role to GUEST regardless of what was sent */
         user.setRole(UserRole.GUEST.getValue());
         return userRepository.save(user);
     }
 
-    /* Fixed: update now preserves all User fields instead of only username/password */
     @PutMapping("/{id}")
     public User updateGuest(@PathVariable Long id, @RequestBody User userDetails) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Guest not found"));
@@ -49,9 +54,9 @@ public class GuestController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteGuest(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteGuest(@PathVariable Long id) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Guest not found"));
         userRepository.delete(user);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 }

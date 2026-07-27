@@ -1,0 +1,69 @@
+package com.hotel_management.service;
+
+import com.hotel_management.dto.DashboardStatsDTO;
+import com.hotel_management.model.RoomStatus;
+import com.hotel_management.repository.InvoiceRepository;
+import com.hotel_management.repository.ReservationRepository;
+import com.hotel_management.repository.RoomRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+
+/* Aggregates hotel statistics for the admin/manager dashboard */
+@Service
+public class DashboardService {
+
+    private final RoomRepository roomRepository;
+    private final ReservationRepository reservationRepository;
+    private final InvoiceRepository invoiceRepository;
+
+    public DashboardService(RoomRepository roomRepository,
+                            ReservationRepository reservationRepository,
+                            InvoiceRepository invoiceRepository) {
+        this.roomRepository = roomRepository;
+        this.reservationRepository = reservationRepository;
+        this.invoiceRepository = invoiceRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardStatsDTO getStats() {
+        DashboardStatsDTO stats = new DashboardStatsDTO();
+        LocalDate today = LocalDate.now();
+
+        /* Room counts by status */
+        long totalRooms = roomRepository.count();
+        long available = roomRepository.countByRoomStatus(RoomStatus.AVAILABLE);
+        long occupied = roomRepository.countByRoomStatus(RoomStatus.OCCUPIED);
+        long dirty = roomRepository.countByRoomStatus(RoomStatus.DIRTY);
+
+        stats.setTotalRooms(totalRooms);
+        stats.setAvailableRooms(available);
+        stats.setOccupiedRooms(occupied);
+        stats.setDirtyRooms(dirty);
+        stats.setOccupancyRate(totalRooms > 0
+                ? (double) occupied / totalRooms * 100.0
+                : 0.0);
+
+        /* Today's expected check-ins (CONFIRMED reservations with checkInDate = today) */
+        stats.setTodayCheckIns(
+                reservationRepository.countByCheckInDateAndStatusIgnoreCase(today, "CONFIRMED"));
+
+        /* Today's expected check-outs (CHECKED_IN reservations with checkOutDate = today) */
+        stats.setTodayCheckOuts(
+                reservationRepository.countByCheckOutDateAndStatusIgnoreCase(today, "CHECKED_IN"));
+
+        /* Reservation counts */
+        stats.setActiveReservations(
+                reservationRepository.countByStatusIgnoreCase("CHECKED_IN"));
+        stats.setPendingReservations(
+                reservationRepository.countByStatusIgnoreCase("CONFIRMED")
+                        + reservationRepository.countByStatusIgnoreCase("PENDING"));
+
+        /* Revenue from invoices */
+        stats.setTotalRevenue(invoiceRepository.sumPaidAmount());
+        stats.setPendingPayments(invoiceRepository.sumPendingAmount());
+
+        return stats;
+    }
+}

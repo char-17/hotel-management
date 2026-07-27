@@ -3,6 +3,8 @@ package com.hotel_management.service;
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Payment;
 import com.hotel_management.repository.PaymentRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,8 +49,9 @@ public class PaymentService {
         paymentRepository.deleteById(paymentId);
     }
 
+    /* Paginated list of all payments */
     @Transactional(readOnly = true)
-    public List<Payment> listPayments() {
-        return paymentRepository.findAll();
+    public Page<Payment> listPayments(Pageable pageable) {
+        return paymentRepository.findAll(pageable);
     }
 }

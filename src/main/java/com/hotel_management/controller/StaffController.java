@@ -4,13 +4,13 @@ import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.User;
 import com.hotel_management.model.enums.UserRole;
 import com.hotel_management.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/staff")
@@ -18,21 +18,26 @@ import java.util.List;
 @PreAuthorize("hasRole('ADMIN')")
 public class StaffController {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
+    /* Constructor injection — replaces @Autowired field injection */
+    public StaffController(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    /* Paginated staff list — e.g. GET /api/staff?page=0&size=20 */
     @GetMapping
-    public List<User> getAllStaff() {
-        return userRepository.findByRole(UserRole.STAFF.getValue());
+    public ResponseEntity<Page<User>> getAllStaff(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(userRepository.findByRole(UserRole.STAFF.getValue(), pageable));
     }
 
     @PostMapping
     public User createStaff(@RequestBody User user) {
+        /* Force role to STAFF regardless of what was sent */
         user.setRole(UserRole.STAFF.getValue());
         return userRepository.save(user);
     }
 
-    /* Fixed: update now preserves all User fields instead of only username/password */
     @PutMapping("/{id}")
     public User updateStaff(@PathVariable Long id, @RequestBody User userDetails) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Staff not found"));
@@ -48,9 +53,9 @@ public class StaffController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteStaff(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteStaff(@PathVariable Long id) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Staff not found"));
         userRepository.delete(user);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 }

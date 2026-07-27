@@ -1,11 +1,13 @@
 package com.hotel_management.service;
 
-
+import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.User;
 import com.hotel_management.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,35 +15,38 @@ import java.util.Optional;
 @Service
 public class UserService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    // Get all users
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    /* Constructor injection — replaces @Autowired field injection */
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    // Find user by username
+    /* Paginated list of all users */
+    @Transactional(readOnly = true)
+    public Page<User> getAllUsers(Pageable pageable) {
+        return userRepository.findAll(pageable);
+    }
+
+    @Transactional(readOnly = true)
     public Optional<User> getUserByUsername(String username) {
         return userRepository.findByUsername(username);
     }
 
+    @Transactional
     public User updateUser(Long id, User updatedUser) {
         return userRepository.findById(id).map(existingUser -> {
-            // Check if username is being changed
+            /* Check if username is being changed and ensure uniqueness */
             if (!existingUser.getUsername().equals(updatedUser.getUsername())) {
-                // Ensure new username isn't taken by another user
                 if (userRepository.existsByUsernameAndIdNot(updatedUser.getUsername(), id)) {
                     throw new RuntimeException("Username '" + updatedUser.getUsername() + "' is already taken.");
                 }
                 existingUser.setUsername(updatedUser.getUsername());
             }
 
-            // Update remaining fields
-            // Only update password if a new one is provided; BCrypt-encode it
+            /* Only update password if a new one is provided; BCrypt-encode it */
             if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
                 existingUser.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
             }
@@ -53,16 +58,15 @@ public class UserService {
             existingUser.setRole(updatedUser.getRole());
 
             return userRepository.save(existingUser);
-        }).orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        }).orElseThrow(() -> new MyResourceNotFoundException("User not found with id: " + id));
     }
 
-    // Delete user by id
-    public boolean deleteUser(Long id) {
-        if (userRepository.existsById(id)) {
-            userRepository.deleteById(id);
-            return true;
-        } else {
-            return false;
+    /* Throw exception instead of returning boolean — consistent with other services */
+    @Transactional
+    public void deleteUser(Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new MyResourceNotFoundException("User not found with id: " + id);
         }
+        userRepository.deleteById(id);
     }
 }

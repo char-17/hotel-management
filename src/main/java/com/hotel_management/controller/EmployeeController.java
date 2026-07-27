@@ -1,15 +1,14 @@
 package com.hotel_management.controller;
 
-
 import com.hotel_management.model.Employee;
 import com.hotel_management.service.EmployeeService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-
-import java.util.List;
 
 @RestController
 /* Standardized: /api/employees — was /employees */
@@ -17,25 +16,29 @@ import java.util.List;
 /* Admins and managers can manage employees */
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class EmployeeController {
-    @Autowired
-    private EmployeeService employeeService;
+
+    private final EmployeeService employeeService;
+
+    /* Constructor injection — replaces @Autowired field injection */
+    public EmployeeController(EmployeeService employeeService) {
+        this.employeeService = employeeService;
+    }
 
     @PostMapping
     public ResponseEntity<Employee> createEmployee(@RequestBody Employee employee) {
-        Employee createdEmployee = employeeService.createEmployee(employee);
-        return ResponseEntity.ok(createdEmployee);
+        return ResponseEntity.ok(employeeService.createEmployee(employee));
     }
 
     @GetMapping("/{employeeId}")
     public ResponseEntity<Employee> getEmployee(@PathVariable Long employeeId) {
-        Employee employee = employeeService.getEmployeeById(employeeId);
-        return employee != null ? ResponseEntity.ok(employee) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(employeeService.getEmployeeById(employeeId));
     }
 
     @PutMapping("/{employeeId}")
     public ResponseEntity<Employee> updateEmployee(@PathVariable Long employeeId, @RequestBody Employee employeeDetails) {
-        Employee updatedEmployee = employeeService.updateEmployee(employeeId, employeeDetails);
-        return updatedEmployee != null ? ResponseEntity.ok(updatedEmployee) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(employeeService.updateEmployee(employeeId, employeeDetails));
     }
 
     @DeleteMapping("/{employeeId}")
@@ -44,10 +47,9 @@ public class EmployeeController {
         return ResponseEntity.noContent().build();
     }
 
+    /* Paginated employees list — e.g. GET /api/employees?page=0&size=20 */
     @GetMapping
-    public ResponseEntity<List<Employee>> listEmployees() {
-        List<Employee> employees = employeeService.listEmployees();
-        return ResponseEntity.ok(employees);
+    public ResponseEntity<Page<Employee>> listEmployees(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(employeeService.listEmployees(pageable));
     }
 }
-

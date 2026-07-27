@@ -2,13 +2,13 @@ package com.hotel_management.controller;
 
 import com.hotel_management.model.Booking;
 import com.hotel_management.service.BookingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-
-import java.util.List;
 
 @RestController
 /* Standardized: /api/bookings — was /api/auth with /bookings subpath */
@@ -17,15 +17,19 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'STAFF')")
 public class BookingController {
 
-    @Autowired
-    private BookingService bookingService;
+    private final BookingService bookingService;
 
-    @GetMapping
-    public ResponseEntity<List<Booking>> getAllBookings() {
-        return ResponseEntity.ok(bookingService.getAllBookings());
+    /* Constructor injection — replaces @Autowired field injection */
+    public BookingController(BookingService bookingService) {
+        this.bookingService = bookingService;
     }
 
-    /* Added: GET by id — was missing */
+    /* Paginated bookings list — e.g. GET /api/bookings?page=0&size=20&sort=checkInDate,desc */
+    @GetMapping
+    public ResponseEntity<Page<Booking>> getAllBookings(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(bookingService.getAllBookings(pageable));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Booking> getBookingById(@PathVariable Long id) {
         return ResponseEntity.ok(bookingService.getBookingById(id));
@@ -36,13 +40,11 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.createBooking(booking));
     }
 
-    /* Added: PUT update — was missing */
     @PutMapping("/{id}")
     public ResponseEntity<Booking> updateBooking(@PathVariable Long id, @RequestBody Booking booking) {
         return ResponseEntity.ok(bookingService.updateBooking(id, booking));
     }
 
-    /* Added: DELETE — was missing */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBooking(@PathVariable Long id) {
         bookingService.deleteBooking(id);

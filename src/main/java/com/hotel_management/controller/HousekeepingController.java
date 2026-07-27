@@ -2,7 +2,9 @@ package com.hotel_management.controller;
 
 import com.hotel_management.model.Housekeeping;
 import com.hotel_management.service.HousekeepingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,25 +19,28 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'STAFF')")
 public class HousekeepingController {
 
-    @Autowired
-    private HousekeepingService housekeepingService;
+    private final HousekeepingService housekeepingService;
+
+    /* Constructor injection — replaces @Autowired field injection */
+    public HousekeepingController(HousekeepingService housekeepingService) {
+        this.housekeepingService = housekeepingService;
+    }
 
     @PostMapping
     public ResponseEntity<Housekeeping> createHousekeepingTask(@RequestBody Housekeeping housekeeping) {
-        Housekeeping createdTask = housekeepingService.createHousekeepingTask(housekeeping);
-        return ResponseEntity.ok(createdTask);
+        return ResponseEntity.ok(housekeepingService.createHousekeepingTask(housekeeping));
     }
 
     @GetMapping("/{taskId}")
     public ResponseEntity<Housekeeping> getHousekeepingTask(@PathVariable Long taskId) {
-        Housekeeping task = housekeepingService.getHousekeepingTaskById(taskId);
-        return task != null ? ResponseEntity.ok(task) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(housekeepingService.getHousekeepingTaskById(taskId));
     }
 
     @PutMapping("/{taskId}")
     public ResponseEntity<Housekeeping> updateHousekeepingTask(@PathVariable Long taskId, @RequestBody Housekeeping taskDetails) {
-        Housekeeping updatedTask = housekeepingService.updateHousekeepingTask(taskId, taskDetails);
-        return updatedTask != null ? ResponseEntity.ok(updatedTask) : ResponseEntity.notFound().build();
+        /* Service throws MyResourceNotFoundException if not found — null check removed */
+        return ResponseEntity.ok(housekeepingService.updateHousekeepingTask(taskId, taskDetails));
     }
 
     @DeleteMapping("/{taskId}")
@@ -44,9 +49,21 @@ public class HousekeepingController {
         return ResponseEntity.noContent().build();
     }
 
+    /* Paginated housekeeping list — e.g. GET /api/housekeeping?page=0&size=20 */
     @GetMapping
-    public ResponseEntity<List<Housekeeping>> listHousekeepingTasks() {
-        List<Housekeeping> tasks = housekeepingService.listHousekeepingTasks();
-        return ResponseEntity.ok(tasks);
+    public ResponseEntity<Page<Housekeeping>> listHousekeepingTasks(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(housekeepingService.listHousekeepingTasks(pageable));
+    }
+
+    /* Get all housekeeping tasks for a specific room */
+    @GetMapping("/room/{roomId}")
+    public ResponseEntity<List<Housekeeping>> getTasksByRoom(@PathVariable Long roomId) {
+        return ResponseEntity.ok(housekeepingService.getTasksByRoom(roomId));
+    }
+
+    /* Get pending tasks for a specific room */
+    @GetMapping("/room/{roomId}/pending")
+    public ResponseEntity<List<Housekeeping>> getPendingTasksByRoom(@PathVariable Long roomId) {
+        return ResponseEntity.ok(housekeepingService.getPendingTasksByRoom(roomId));
     }
 }

@@ -3,6 +3,8 @@ package com.hotel_management.service;
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Employee;
 import com.hotel_management.repository.EmployeeRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,8 +51,9 @@ public class EmployeeService {
         employeeRepository.deleteById(employeeId);
     }
 
+    /* Paginated list of all employees */
     @Transactional(readOnly = true)
-    public List<Employee> listEmployees() {
-        return employeeRepository.findAll();
+    public Page<Employee> listEmployees(Pageable pageable) {
+        return employeeRepository.findAll(pageable);
     }
 }

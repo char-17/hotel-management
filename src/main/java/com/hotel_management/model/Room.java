@@ -1,9 +1,8 @@
 package com.hotel_management.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+
+import java.math.BigDecimal;
 
 @Entity
 public class Room {
@@ -13,8 +12,12 @@ public class Room {
     private String roomNumber;
     private String roomType;
     private int capacity;
-    private Double roomPrice;
-    private String roomStatus;
+    /* BigDecimal prevents floating-point rounding errors in monetary calculations */
+    private BigDecimal roomPrice;
+
+    /* Enum stored as string in DB for readability; defaults to AVAILABLE */
+    @Enumerated(EnumType.STRING)
+    private RoomStatus roomStatus = RoomStatus.AVAILABLE;
 
     //getters setters
 
@@ -47,19 +50,19 @@ public class Room {
         this.roomType = roomType;
     }
 
-    public Double getRoomPrice() {
+    public BigDecimal getRoomPrice() {
         return roomPrice;
     }
 
-    public void setRoomPrice(Double roomPrice) {
+    public void setRoomPrice(BigDecimal roomPrice) {
         this.roomPrice = roomPrice;
     }
 
-    public String getRoomStatus() {
+    public RoomStatus getRoomStatus() {
         return roomStatus;
     }
 
-    public void setRoomStatus(String status) {
+    public void setRoomStatus(RoomStatus status) {
         this.roomStatus = status;
     }
 }
