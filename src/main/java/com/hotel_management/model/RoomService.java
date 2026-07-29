@@ -5,6 +5,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
+import java.math.BigDecimal;
+
 @Entity
 public class RoomService {
     @Id
@@ -13,7 +15,8 @@ public class RoomService {
 
     private String serviceName;
     private String description;
-    private Double price;
+    /* BigDecimal prevents floating-point rounding errors in monetary calculations */
+    private BigDecimal price;
 
     public Long getServiceId() {
         return serviceId;
@@ -39,11 +42,11 @@ public class RoomService {
         this.description = description;
     }
 
-    public Double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(Double price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 }
