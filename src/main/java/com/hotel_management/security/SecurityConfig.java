@@ -1,6 +1,7 @@
 
 package com.hotel_management.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -23,6 +24,10 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
 
+    /* Controls whether the H2 console is exposed — true only in dev profile */
+    @Value("${spring.h2.console.enabled:false}")
+    private boolean h2ConsoleEnabled;
+
     public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
     }
@@ -31,21 +36,28 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        /* Public endpoints: login, register, and H2 console for dev */
-                        .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/h2-console/**").permitAll()
+                .authorizeHttpRequests(auth -> {
+                        /* Public endpoints: login, register */
+                        auth.requestMatchers("/api/auth/**").permitAll();
+                        /* H2 console — only permit when explicitly enabled (dev profile) */
+                        if (h2ConsoleEnabled) {
+                            auth.requestMatchers("/h2-console/**").permitAll();
+                        }
                         /* All other API endpoints require a valid JWT */
-                        .anyRequest().authenticated()
-                )
+                        auth.anyRequest().authenticated();
+                })
                 /* Stateless session — auth state lives in the JWT, not on the server */
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                /* Allow H2 console to render in an iframe (dev only) */
-                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 /* Run the JWT filter before Spring's default username/password filter */
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+
+        /* Allow H2 console iframe rendering only when console is enabled (dev) */
+        if (h2ConsoleEnabled) {
+            http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
+        }
+
         return http.build();
     }
 
