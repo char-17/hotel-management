@@ -30,6 +30,21 @@ public class UserService {
         return userRepository.findAll(pageable);
     }
 
+    /* Paginated list filtered by role — used by StaffController etc. */
+    @Transactional(readOnly = true)
+    public Page<User> getUsersByRole(int role, Pageable pageable) {
+        return userRepository.findByRole(role, pageable);
+    }
+
+    /* Create a new user with encoded password — used by StaffController */
+    @Transactional
+    public User createUser(User user) {
+        if (user.getPassword() != null && !user.getPassword().isEmpty()) {
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
+        }
+        return userRepository.save(user);
+    }
+
     @Transactional(readOnly = true)
     public Optional<User> getUserByUsername(String username) {
         return userRepository.findByUsername(username);

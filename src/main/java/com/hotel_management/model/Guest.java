@@ -1,5 +1,6 @@
 package com.hotel_management.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -29,4 +30,14 @@ public class Guest {
     private String address;
     /* LocalDate instead of String — proper date handling and JPA column mapping */
     private LocalDate dateOfBirth;
+
+    /* Passport/visa tracking for international guests */
+    private String nationality;
+
+    /* Check-in verification — passport or ID number */
+    private String passportNumber;
+
+    /* Staff notes: VIP status, allergies, special requests */
+    @Column(length = 1000)
+    private String notes;
 }
