@@ -8,6 +8,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
@@ -25,7 +26,7 @@ public class InvoiceController {
     }
 
     @PostMapping
-    public ResponseEntity<Invoice> createInvoice(@RequestBody Invoice invoice) {
+    public ResponseEntity<Invoice> createInvoice(@Valid @RequestBody Invoice invoice) {
         return ResponseEntity.ok(invoiceService.createInvoice(invoice));
     }
 
@@ -36,7 +37,7 @@ public class InvoiceController {
     }
 
     @PutMapping("/{invoiceId}")
-    public ResponseEntity<Invoice> updateInvoice(@PathVariable Long invoiceId, @RequestBody Invoice invoiceDetails) {
+    public ResponseEntity<Invoice> updateInvoice(@PathVariable Long invoiceId, @Valid @RequestBody Invoice invoiceDetails) {
         /* Service throws MyResourceNotFoundException if not found — null check removed */
         return ResponseEntity.ok(invoiceService.updateInvoice(invoiceId, invoiceDetails));
     }

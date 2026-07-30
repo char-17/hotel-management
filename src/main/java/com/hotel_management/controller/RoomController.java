@@ -10,6 +10,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.time.LocalDate;
@@ -30,7 +31,7 @@ public class RoomController {
     }
 
     @PostMapping
-    public ResponseEntity<Room> createRoom(@RequestBody Room room) {
+    public ResponseEntity<Room> createRoom(@Valid @RequestBody Room room) {
         /* Service.save() always returns the persisted entity — null check removed */
         return ResponseEntity.ok(roomService.createRoom(room));
     }
@@ -42,7 +43,7 @@ public class RoomController {
     }
 
     @PutMapping("/{roomId}")
-    public ResponseEntity<Room> updateRoom(@PathVariable Long roomId, @RequestBody Room roomDetails) {
+    public ResponseEntity<Room> updateRoom(@PathVariable Long roomId, @Valid @RequestBody Room roomDetails) {
         /* Service throws MyResourceNotFoundException if not found — null check removed */
         return ResponseEntity.ok(roomService.updateRoom(roomId, roomDetails));
     }

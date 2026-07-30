@@ -8,6 +8,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
@@ -27,7 +28,7 @@ public class HousekeepingController {
     }
 
     @PostMapping
-    public ResponseEntity<Housekeeping> createHousekeepingTask(@RequestBody Housekeeping housekeeping) {
+    public ResponseEntity<Housekeeping> createHousekeepingTask(@Valid @RequestBody Housekeeping housekeeping) {
         return ResponseEntity.ok(housekeepingService.createHousekeepingTask(housekeeping));
     }
 
@@ -38,7 +39,7 @@ public class HousekeepingController {
     }
 
     @PutMapping("/{taskId}")
-    public ResponseEntity<Housekeeping> updateHousekeepingTask(@PathVariable Long taskId, @RequestBody Housekeeping taskDetails) {
+    public ResponseEntity<Housekeeping> updateHousekeepingTask(@PathVariable Long taskId, @Valid @RequestBody Housekeeping taskDetails) {
         /* Service throws MyResourceNotFoundException if not found — null check removed */
         return ResponseEntity.ok(housekeepingService.updateHousekeepingTask(taskId, taskDetails));
     }

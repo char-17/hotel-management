@@ -8,6 +8,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
@@ -25,7 +26,7 @@ public class ReservationController {
 
     /* Standardized: was /create_reservation — now plain POST /api/reservations */
     @PostMapping
-    public ResponseEntity<Reservation> createReservation(@RequestBody Reservation reservation) {
+    public ResponseEntity<Reservation> createReservation(@Valid @RequestBody Reservation reservation) {
         return ResponseEntity.ok(reservationService.createReservation(reservation));
     }
 
@@ -36,7 +37,7 @@ public class ReservationController {
     }
 
     @PutMapping("/{reservationId}")
-    public ResponseEntity<Reservation> updateReservation(@PathVariable Long reservationId, @RequestBody Reservation reservationDetails) {
+    public ResponseEntity<Reservation> updateReservation(@PathVariable Long reservationId, @Valid @RequestBody Reservation reservationDetails) {
         /* Service throws MyResourceNotFoundException if not found — null check removed */
         return ResponseEntity.ok(reservationService.updateReservation(reservationId, reservationDetails));
     }

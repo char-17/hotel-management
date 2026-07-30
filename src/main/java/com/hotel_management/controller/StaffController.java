@@ -10,6 +10,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
@@ -32,14 +33,14 @@ public class StaffController {
     }
 
     @PostMapping
-    public User createStaff(@RequestBody User user) {
+    public User createStaff(@Valid @RequestBody User user) {
         /* Force role to STAFF regardless of what was sent */
         user.setRole(UserRole.STAFF.getValue());
         return userRepository.save(user);
     }
 
     @PutMapping("/{id}")
-    public User updateStaff(@PathVariable Long id, @RequestBody User userDetails) {
+    public User updateStaff(@PathVariable Long id, @Valid @RequestBody User userDetails) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Staff not found"));
         user.setFirstName(userDetails.getFirstName());
         user.setLastName(userDetails.getLastName());

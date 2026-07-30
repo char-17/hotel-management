@@ -10,6 +10,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
@@ -33,14 +34,14 @@ public class GuestController {
     }
 
     @PostMapping
-    public User createGuest(@RequestBody User user) {
+    public User createGuest(@Valid @RequestBody User user) {
         /* Force role to GUEST regardless of what was sent */
         user.setRole(UserRole.GUEST.getValue());
         return userRepository.save(user);
     }
 
     @PutMapping("/{id}")
-    public User updateGuest(@PathVariable Long id, @RequestBody User userDetails) {
+    public User updateGuest(@PathVariable Long id, @Valid @RequestBody User userDetails) {
         User user = userRepository.findById(id).orElseThrow(() -> new MyResourceNotFoundException("Guest not found"));
         user.setFirstName(userDetails.getFirstName());
         user.setLastName(userDetails.getLastName());
