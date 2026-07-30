@@ -22,17 +22,13 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     /* Paginated version for API list endpoints */
     Page<Room> findByRoomStatus(RoomStatus roomStatus, Pageable pageable);
 
-    /* Find rooms that have NO overlapping reservations (excluding CANCELLED) and NO overlapping
-       bookings for the given date range. These rooms are available for new reservations. */
+    /* Find rooms with NO overlapping non-cancelled reservations for the given date range.
+       Booking entity removed — reservations are the single source of truth. */
     @Query("SELECT r FROM Room r WHERE r.roomStatus <> 'OUT_OF_ORDER' " +
             "AND r.id NOT IN (" +
             "  SELECT res.room.id FROM Reservation res " +
             "  WHERE res.checkInDate < :checkOut AND res.checkOutDate > :checkIn " +
-            "  AND (res.status IS NULL OR UPPER(res.status) <> 'CANCELLED')" +
-            ") " +
-            "AND r.id NOT IN (" +
-            "  SELECT b.room.id FROM Booking b " +
-            "  WHERE b.checkInDate < :checkOut AND b.checkOutDate > :checkIn" +
+            "  AND (res.status IS NULL OR res.status <> 'CANCELLED')" +
             ")")
     List<Room> findAvailableRooms(@Param("checkIn") LocalDate checkIn,
                                   @Param("checkOut") LocalDate checkOut);
@@ -43,11 +39,7 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
             "AND r.id NOT IN (" +
             "  SELECT res.room.id FROM Reservation res " +
             "  WHERE res.checkInDate < :checkOut AND res.checkOutDate > :checkIn " +
-            "  AND (res.status IS NULL OR UPPER(res.status) <> 'CANCELLED')" +
-            ") " +
-            "AND r.id NOT IN (" +
-            "  SELECT b.room.id FROM Booking b " +
-            "  WHERE b.checkInDate < :checkOut AND b.checkOutDate > :checkIn" +
+            "  AND (res.status IS NULL OR res.status <> 'CANCELLED')" +
             ")")
     List<Room> findAvailableRoomsByType(@Param("checkIn") LocalDate checkIn,
                                         @Param("checkOut") LocalDate checkOut,

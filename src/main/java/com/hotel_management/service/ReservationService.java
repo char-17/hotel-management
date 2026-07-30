@@ -2,10 +2,8 @@ package com.hotel_management.service;
 
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.exceptions.ReservationConflictException;
-import com.hotel_management.model.Booking;
 import com.hotel_management.model.Reservation;
 import com.hotel_management.model.ReservationStatus;
-import com.hotel_management.repository.BookingRepository;
 import com.hotel_management.repository.ReservationRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,12 +17,10 @@ import java.util.List;
 public class ReservationService {
 
     private final ReservationRepository reservationRepository;
-    private final BookingRepository bookingRepository;
 
-    public ReservationService(ReservationRepository reservationRepository,
-                              BookingRepository bookingRepository) {
+    /* Booking entity removed — reservation is the single source of truth for room occupancy */
+    public ReservationService(ReservationRepository reservationRepository) {
         this.reservationRepository = reservationRepository;
-        this.bookingRepository = bookingRepository;
     }
 
     @Transactional
@@ -95,7 +91,7 @@ public class ReservationService {
         }
     }
 
-    /* Cross-checks both reservations and bookings for date conflicts on the same room.
+    /* Checks reservations only for date conflicts — Booking entity removed.
        excludeReservationId is null for create, or the current reservation's ID for update. */
     private void checkForConflicts(Long roomId, LocalDate checkIn, LocalDate checkOut,
                                    Long excludeReservationId) {
@@ -108,15 +104,6 @@ public class ReservationService {
             Reservation conflict = conflictingReservations.get(0);
             throw new ReservationConflictException(
                     "Room is already reserved from " + conflict.getCheckInDate()
-                            + " to " + conflict.getCheckOutDate());
-        }
-
-        /* Check against existing bookings — a booking means the room is occupied */
-        List<Booking> conflictingBookings = bookingRepository.findOverlapping(roomId, checkIn, checkOut);
-        if (!conflictingBookings.isEmpty()) {
-            Booking conflict = conflictingBookings.get(0);
-            throw new ReservationConflictException(
-                    "Room is already booked from " + conflict.getCheckInDate()
                             + " to " + conflict.getCheckOutDate());
         }
     }
