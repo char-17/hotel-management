@@ -11,22 +11,23 @@ import java.util.List;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
-    /* Sum of all paid invoices — total revenue for the dashboard */
-    @Query("SELECT COALESCE(SUM(i.amount), 0) FROM Invoice i WHERE UPPER(i.paymentStatus) = 'PAID'")
+    /* Sum of all paid invoices — total revenue for the dashboard.
+       UPPER() removed: paymentStatus is now an enum stored as exact-case STRING. */
+    @Query("SELECT COALESCE(SUM(i.amount), 0) FROM Invoice i WHERE i.paymentStatus = 'PAID'")
     BigDecimal sumPaidAmount();
 
     /* Sum of all pending invoices — outstanding balance */
-    @Query("SELECT COALESCE(SUM(i.amount), 0) FROM Invoice i WHERE UPPER(i.paymentStatus) = 'PENDING'")
+    @Query("SELECT COALESCE(SUM(i.amount), 0) FROM Invoice i WHERE i.paymentStatus = 'PENDING'")
     BigDecimal sumPendingAmount();
 
     /* Revenue per day within a date range — for revenue reports */
     @Query("SELECT i.date, COALESCE(SUM(i.amount), 0), COUNT(i) FROM Invoice i " +
-            "WHERE UPPER(i.paymentStatus) = 'PAID' AND i.date BETWEEN :from AND :to " +
+            "WHERE i.paymentStatus = 'PAID' AND i.date BETWEEN :from AND :to " +
             "GROUP BY i.date ORDER BY i.date")
     List<Object[]> revenueByDateRange(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
     /* Total revenue within a date range */
     @Query("SELECT COALESCE(SUM(i.amount), 0) FROM Invoice i " +
-            "WHERE UPPER(i.paymentStatus) = 'PAID' AND i.date BETWEEN :from AND :to")
+            "WHERE i.paymentStatus = 'PAID' AND i.date BETWEEN :from AND :to")
     BigDecimal sumPaidAmountBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
 }

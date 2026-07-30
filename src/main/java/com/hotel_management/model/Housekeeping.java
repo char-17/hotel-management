@@ -22,7 +22,9 @@ public class Housekeeping {
     /* LocalDate instead of java.util.Date */
     private LocalDate taskDate;
     private String taskDescription;
-    private String status;
+    /* Enum stored as string in DB — compile-time safety for housekeeping workflow */
+    @Enumerated(EnumType.STRING)
+    private HousekeepingStatus status = HousekeepingStatus.PENDING;
 
     @ManyToOne
     @JoinColumn(name = "roomId")

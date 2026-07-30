@@ -2,6 +2,7 @@ package com.hotel_management.service;
 
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Housekeeping;
+import com.hotel_management.model.HousekeepingStatus;
 import com.hotel_management.model.Room;
 import com.hotel_management.model.RoomStatus;
 import com.hotel_management.repository.HousekeepingRepository;
@@ -15,8 +16,6 @@ import java.util.List;
 
 @Service
 public class HousekeepingService {
-
-    private static final String STATUS_COMPLETED = "COMPLETED";
 
     private final HousekeepingRepository housekeepingRepository;
     private final RoomRepository roomRepository;
@@ -50,7 +49,8 @@ public class HousekeepingService {
         /* Fetch existing task or throw 404 */
         Housekeeping housekeeping = getHousekeepingTaskById(taskId);
 
-        String previousStatus = housekeeping.getStatus();
+        /* Enum comparison replaces string equalsIgnoreCase */
+        HousekeepingStatus previousStatus = housekeeping.getStatus();
         housekeeping.setTaskDate(housekeepingDetails.getTaskDate());
         housekeeping.setTaskDescription(housekeepingDetails.getTaskDescription());
         housekeeping.setStatus(housekeepingDetails.getStatus());
@@ -60,8 +60,8 @@ public class HousekeepingService {
         Housekeeping saved = housekeepingRepository.save(housekeeping);
 
         /* Transition room to AVAILABLE when housekeeping task is completed */
-        if (STATUS_COMPLETED.equalsIgnoreCase(housekeepingDetails.getStatus())
-                && !STATUS_COMPLETED.equalsIgnoreCase(previousStatus)
+        if (housekeepingDetails.getStatus() == HousekeepingStatus.COMPLETED
+                && previousStatus != HousekeepingStatus.COMPLETED
                 && housekeeping.getRoom() != null) {
             Room room = housekeeping.getRoom();
             if (room.getRoomStatus() == RoomStatus.DIRTY) {
@@ -93,9 +93,9 @@ public class HousekeepingService {
         return housekeepingRepository.findByRoomId(roomId);
     }
 
-    /* Find incomplete tasks for a specific room */
+    /* Find incomplete tasks for a specific room — enum-based query */
     @Transactional(readOnly = true)
     public List<Housekeeping> getPendingTasksByRoom(Long roomId) {
-        return housekeepingRepository.findByRoomIdAndStatus(roomId, "PENDING");
+        return housekeepingRepository.findByRoomIdAndStatus(roomId, HousekeepingStatus.PENDING);
     }
 }

@@ -23,7 +23,9 @@ public class Invoice {
     private BigDecimal amount;
     /* LocalDate instead of java.util.Date */
     private LocalDate date;
-    private String paymentStatus;
+    /* Enum stored as string in DB — compile-time safety for payment tracking */
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus paymentStatus = PaymentStatus.PENDING;
 
     @OneToOne
     @JoinColumn(name = "reservationId")

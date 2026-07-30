@@ -2,6 +2,7 @@ package com.hotel_management.service;
 
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Invoice;
+import com.hotel_management.model.PaymentStatus;
 import com.hotel_management.model.Reservation;
 import com.hotel_management.model.ReservationStatus;
 import com.hotel_management.model.Room;
@@ -122,7 +123,8 @@ public class FrontDeskService {
         invoice.setReservation(reservation);
         invoice.setAmount(totalAmount);
         invoice.setDate(LocalDate.now());
-        invoice.setPaymentStatus("PENDING");
+        /* Enum-based payment status instead of magic string */
+        invoice.setPaymentStatus(PaymentStatus.PENDING);
         invoiceRepository.save(invoice);
     }
 
