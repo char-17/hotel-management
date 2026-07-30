@@ -41,13 +41,8 @@ public class InvoiceService {
         return invoiceRepository.save(invoice);
     }
 
-    @Transactional
-    public void deleteInvoice(Long invoiceId) {
-        if (!invoiceRepository.existsById(invoiceId)) {
-            throw new MyResourceNotFoundException("Invoice not found with id: " + invoiceId);
-        }
-        invoiceRepository.deleteById(invoiceId);
-    }
+    /* deleteInvoice removed — Greek tax law requires sequential invoice numbering;
+       deleting an invoice would break the sequence and is illegal. */
 
     /* Paginated list of all invoices */
     @Transactional(readOnly = true)

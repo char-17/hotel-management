@@ -41,11 +41,8 @@ public class InvoiceController {
         return ResponseEntity.ok(invoiceService.updateInvoice(invoiceId, invoiceDetails));
     }
 
-    @DeleteMapping("/{invoiceId}")
-    public ResponseEntity<Void> deleteInvoice(@PathVariable Long invoiceId) {
-        invoiceService.deleteInvoice(invoiceId);
-        return ResponseEntity.noContent().build();
-    }
+    /* DELETE removed — Greek tax law requires sequential invoice numbering;
+       deleting an invoice would break the sequence and is illegal. */
 
     /* Paginated invoices list — e.g. GET /api/invoices?page=0&size=20 */
     @GetMapping
