@@ -3,6 +3,7 @@ package com.hotel_management.service;
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Invoice;
 import com.hotel_management.model.Reservation;
+import com.hotel_management.model.ReservationStatus;
 import com.hotel_management.model.Room;
 import com.hotel_management.model.RoomStatus;
 import com.hotel_management.repository.InvoiceRepository;
@@ -19,13 +20,6 @@ import java.time.temporal.ChronoUnit;
    Coordinates reservation status and room status transitions. */
 @Service
 public class FrontDeskService {
-
-    /* Valid reservation statuses used throughout the workflow */
-    public static final String STATUS_PENDING = "PENDING";
-    public static final String STATUS_CONFIRMED = "CONFIRMED";
-    public static final String STATUS_CHECKED_IN = "CHECKED_IN";
-    public static final String STATUS_CHECKED_OUT = "CHECKED_OUT";
-    public static final String STATUS_CANCELLED = "CANCELLED";
 
     private final ReservationRepository reservationRepository;
     private final RoomRepository roomRepository;
@@ -47,9 +41,10 @@ public class FrontDeskService {
                 .orElseThrow(() -> new MyResourceNotFoundException(
                         "Reservation not found with id: " + reservationId));
 
-        String currentStatus = reservation.getStatus();
-        if (!STATUS_PENDING.equalsIgnoreCase(currentStatus)
-                && !STATUS_CONFIRMED.equalsIgnoreCase(currentStatus)) {
+        /* Enum comparison replaces string equalsIgnoreCase */
+        ReservationStatus currentStatus = reservation.getStatus();
+        if (currentStatus != ReservationStatus.PENDING
+                && currentStatus != ReservationStatus.CONFIRMED) {
             throw new IllegalArgumentException(
                     "Cannot check in — reservation status is '" + currentStatus
                             + "'. Expected PENDING or CONFIRMED.");
@@ -68,7 +63,7 @@ public class FrontDeskService {
         }
 
         /* Transition: reservation → CHECKED_IN, room → OCCUPIED */
-        reservation.setStatus(STATUS_CHECKED_IN);
+        reservation.setStatus(ReservationStatus.CHECKED_IN);
         room.setRoomStatus(RoomStatus.OCCUPIED);
 
         roomRepository.save(room);
@@ -84,7 +79,8 @@ public class FrontDeskService {
                 .orElseThrow(() -> new MyResourceNotFoundException(
                         "Reservation not found with id: " + reservationId));
 
-        if (!STATUS_CHECKED_IN.equalsIgnoreCase(reservation.getStatus())) {
+        /* Enum comparison replaces string equalsIgnoreCase */
+        if (reservation.getStatus() != ReservationStatus.CHECKED_IN) {
             throw new IllegalArgumentException(
                     "Cannot check out — reservation status is '" + reservation.getStatus()
                             + "'. Expected CHECKED_IN.");
@@ -93,7 +89,7 @@ public class FrontDeskService {
         Room room = reservation.getRoom();
 
         /* Transition: reservation → CHECKED_OUT, room → DIRTY */
-        reservation.setStatus(STATUS_CHECKED_OUT);
+        reservation.setStatus(ReservationStatus.CHECKED_OUT);
         if (room != null) {
             room.setRoomStatus(RoomStatus.DIRTY);
             roomRepository.save(room);
@@ -137,18 +133,19 @@ public class FrontDeskService {
                 .orElseThrow(() -> new MyResourceNotFoundException(
                         "Reservation not found with id: " + reservationId));
 
-        String currentStatus = reservation.getStatus();
-        if (STATUS_CHECKED_IN.equalsIgnoreCase(currentStatus)) {
+        /* Enum comparison replaces string equalsIgnoreCase */
+        ReservationStatus currentStatus = reservation.getStatus();
+        if (currentStatus == ReservationStatus.CHECKED_IN) {
             throw new IllegalArgumentException(
                     "Cannot cancel — guest is already checked in. Use check-out instead.");
         }
-        if (STATUS_CHECKED_OUT.equalsIgnoreCase(currentStatus)
-                || STATUS_CANCELLED.equalsIgnoreCase(currentStatus)) {
+        if (currentStatus == ReservationStatus.CHECKED_OUT
+                || currentStatus == ReservationStatus.CANCELLED) {
             throw new IllegalArgumentException(
                     "Reservation is already " + currentStatus);
         }
 
-        reservation.setStatus(STATUS_CANCELLED);
+        reservation.setStatus(ReservationStatus.CANCELLED);
         return reservationRepository.save(reservation);
     }
 
@@ -159,13 +156,14 @@ public class FrontDeskService {
                 .orElseThrow(() -> new MyResourceNotFoundException(
                         "Reservation not found with id: " + reservationId));
 
-        if (!STATUS_PENDING.equalsIgnoreCase(reservation.getStatus())) {
+        /* Enum comparison replaces string equalsIgnoreCase */
+        if (reservation.getStatus() != ReservationStatus.PENDING) {
             throw new IllegalArgumentException(
                     "Cannot confirm — reservation status is '" + reservation.getStatus()
                             + "'. Expected PENDING.");
         }
 
-        reservation.setStatus(STATUS_CONFIRMED);
+        reservation.setStatus(ReservationStatus.CONFIRMED);
         return reservationRepository.save(reservation);
     }
 }

@@ -1,6 +1,7 @@
 package com.hotel_management.service;
 
 import com.hotel_management.dto.DashboardStatsDTO;
+import com.hotel_management.model.ReservationStatus;
 import com.hotel_management.model.RoomStatus;
 import com.hotel_management.repository.InvoiceRepository;
 import com.hotel_management.repository.ReservationRepository;
@@ -45,20 +46,20 @@ public class DashboardService {
                 ? (double) occupied / totalRooms * 100.0
                 : 0.0);
 
-        /* Today's expected check-ins (CONFIRMED reservations with checkInDate = today) */
+        /* Today's expected check-ins — enum-based status query */
         stats.setTodayCheckIns(
-                reservationRepository.countByCheckInDateAndStatusIgnoreCase(today, "CONFIRMED"));
+                reservationRepository.countByCheckInDateAndStatus(today, ReservationStatus.CONFIRMED));
 
-        /* Today's expected check-outs (CHECKED_IN reservations with checkOutDate = today) */
+        /* Today's expected check-outs — enum-based status query */
         stats.setTodayCheckOuts(
-                reservationRepository.countByCheckOutDateAndStatusIgnoreCase(today, "CHECKED_IN"));
+                reservationRepository.countByCheckOutDateAndStatus(today, ReservationStatus.CHECKED_IN));
 
-        /* Reservation counts */
+        /* Reservation counts — enum-based status queries */
         stats.setActiveReservations(
-                reservationRepository.countByStatusIgnoreCase("CHECKED_IN"));
+                reservationRepository.countByStatus(ReservationStatus.CHECKED_IN));
         stats.setPendingReservations(
-                reservationRepository.countByStatusIgnoreCase("CONFIRMED")
-                        + reservationRepository.countByStatusIgnoreCase("PENDING"));
+                reservationRepository.countByStatus(ReservationStatus.CONFIRMED)
+                        + reservationRepository.countByStatus(ReservationStatus.PENDING));
 
         /* Revenue from invoices */
         stats.setTotalRevenue(invoiceRepository.sumPaidAmount());

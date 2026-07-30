@@ -4,6 +4,7 @@ import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.exceptions.ReservationConflictException;
 import com.hotel_management.model.Booking;
 import com.hotel_management.model.Reservation;
+import com.hotel_management.model.ReservationStatus;
 import com.hotel_management.model.Room;
 import com.hotel_management.model.User;
 import com.hotel_management.repository.BookingRepository;
@@ -123,9 +124,9 @@ public class BookingService {
                             + " to " + conflict.getCheckOutDate());
         }
 
-        /* Check against existing reservations (excluding cancelled ones) */
+        /* Check against existing reservations (excluding cancelled ones — pass cancelled status to filter) */
         List<Reservation> conflictingReservations =
-                reservationRepository.findOverlapping(roomId, checkIn, checkOut);
+                reservationRepository.findOverlapping(roomId, checkIn, checkOut, ReservationStatus.CANCELLED);
         if (!conflictingReservations.isEmpty()) {
             Reservation conflict = conflictingReservations.get(0);
             throw new ReservationConflictException(

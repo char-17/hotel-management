@@ -3,6 +3,7 @@ package com.hotel_management.service;
 import com.hotel_management.dto.OccupancyReportDTO;
 import com.hotel_management.dto.RevenueReportDTO;
 import com.hotel_management.model.Reservation;
+import com.hotel_management.model.ReservationStatus;
 import com.hotel_management.repository.InvoiceRepository;
 import com.hotel_management.repository.ReservationRepository;
 import com.hotel_management.repository.RoomRepository;
@@ -45,8 +46,9 @@ public class ReportService {
 
         long totalRoomNights = totalRooms * days;
 
-        /* Count occupied room-nights from reservations that overlap the range */
-        List<Reservation> stays = reservationRepository.findStaysByDateRange(from, to);
+        /* Count occupied room-nights — only CHECKED_IN and CHECKED_OUT reservations count as stays */
+        List<Reservation> stays = reservationRepository.findStaysByDateRange(from, to,
+                List.of(ReservationStatus.CHECKED_IN, ReservationStatus.CHECKED_OUT));
         long occupiedRoomNights = 0;
         for (Reservation stay : stays) {
             /* Clamp the stay to the report date range */

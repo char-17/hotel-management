@@ -18,7 +18,9 @@ public class Reservation {
     private LocalDate checkInDate;
     private LocalDate checkOutDate;
     private Integer numberOfGuests;
-    private String status;
+    /* Enum stored as string in DB — compile-time safety for reservation lifecycle */
+    @Enumerated(EnumType.STRING)
+    private ReservationStatus status = ReservationStatus.PENDING;
 
     @ManyToOne
     @JoinColumn(name = "guestID")

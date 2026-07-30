@@ -4,6 +4,7 @@ import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.exceptions.ReservationConflictException;
 import com.hotel_management.model.Booking;
 import com.hotel_management.model.Reservation;
+import com.hotel_management.model.ReservationStatus;
 import com.hotel_management.repository.BookingRepository;
 import com.hotel_management.repository.ReservationRepository;
 import org.springframework.data.domain.Page;
@@ -77,10 +78,11 @@ public class ReservationService {
         return reservationRepository.findAll(pageable);
     }
 
-    /* Paginated filter by status — e.g. CONFIRMED, CANCELLED */
+    /* Paginated filter by status — converts the String query param to enum */
     @Transactional(readOnly = true)
     public Page<Reservation> listReservationsByStatus(String status, Pageable pageable) {
-        return reservationRepository.findByStatusIgnoreCase(status, pageable);
+        ReservationStatus enumStatus = ReservationStatus.valueOf(status.toUpperCase());
+        return reservationRepository.findByStatus(enumStatus, pageable);
     }
 
     /* Validates that check-in is before check-out and both dates are present */
@@ -99,8 +101,8 @@ public class ReservationService {
                                    Long excludeReservationId) {
         /* Check against existing reservations (excluding cancelled ones) */
         List<Reservation> conflictingReservations = excludeReservationId == null
-                ? reservationRepository.findOverlapping(roomId, checkIn, checkOut)
-                : reservationRepository.findOverlappingExcluding(roomId, checkIn, checkOut, excludeReservationId);
+                ? reservationRepository.findOverlapping(roomId, checkIn, checkOut, ReservationStatus.CANCELLED)
+                : reservationRepository.findOverlappingExcluding(roomId, checkIn, checkOut, excludeReservationId, ReservationStatus.CANCELLED);
 
         if (!conflictingReservations.isEmpty()) {
             Reservation conflict = conflictingReservations.get(0);
