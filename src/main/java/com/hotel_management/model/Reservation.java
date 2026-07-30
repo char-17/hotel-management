@@ -22,6 +22,10 @@ public class Reservation {
     @Enumerated(EnumType.STRING)
     private ReservationStatus status = ReservationStatus.PENDING;
 
+    /* Optimistic locking — prevents lost updates on concurrent modifications */
+    @Version
+    private Long version;
+
     @ManyToOne
     @JoinColumn(name = "guestID")
     private Guest guest;

@@ -15,6 +15,10 @@ public class Housekeeping {
     /* Fixed typo: was houskeepingId */
     private Long housekeepingId;
 
+    /* Optimistic locking — prevents lost updates on concurrent modifications */
+    @Version
+    private Long version;
+
     /* LocalDate instead of java.util.Date */
     private LocalDate taskDate;
     private String taskDescription;

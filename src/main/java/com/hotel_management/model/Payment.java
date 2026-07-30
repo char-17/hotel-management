@@ -15,6 +15,10 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long paymentId;
 
+    /* Optimistic locking — prevents lost updates on concurrent modifications */
+    @Version
+    private Long version;
+
     /* LocalDate instead of java.util.Date */
     private LocalDate paymentDate;
     /* BigDecimal for monetary values */

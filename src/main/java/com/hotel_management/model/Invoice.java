@@ -15,6 +15,10 @@ public class Invoice {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long invoiceId;
 
+    /* Optimistic locking — prevents lost updates on concurrent modifications */
+    @Version
+    private Long version;
+
     /* BigDecimal for monetary values — prevents floating-point rounding errors */
     private BigDecimal amount;
     /* LocalDate instead of java.util.Date */

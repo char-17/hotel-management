@@ -19,6 +19,10 @@ public class Room {
     @Enumerated(EnumType.STRING)
     private RoomStatus roomStatus = RoomStatus.AVAILABLE;
 
+    /* Optimistic locking — prevents lost updates on concurrent modifications */
+    @Version
+    private Long version;
+
     //getters setters
 
 
@@ -64,5 +68,13 @@ public class Room {
 
     public void setRoomStatus(RoomStatus status) {
         this.roomStatus = status;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }
