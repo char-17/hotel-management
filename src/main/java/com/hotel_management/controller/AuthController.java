@@ -4,10 +4,12 @@ import com.hotel_management.dtoRequestResponse.LoginRequestDTO;
 import com.hotel_management.dtoRequestResponse.LoginResponseDTO;
 import com.hotel_management.dtoRequestResponse.UserRegisterRequestDTO;
 import com.hotel_management.dtoRequestResponse.UserRegisterResponseDTO;
+import com.hotel_management.model.enums.UserRole;
 import com.hotel_management.service.LoginService;
 import com.hotel_management.service.RegistrationService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,7 +27,16 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserRegisterResponseDTO> registerUser(@Valid @RequestBody UserRegisterRequestDTO request) {
+    public ResponseEntity<UserRegisterResponseDTO> registerUser(@Valid @RequestBody UserRegisterRequestDTO request,
+                                                                Authentication authentication) {
+
+        /* This endpoint is public, but the admin screen also creates users through it. Only a signed-in
+           admin may choose the role; everyone else gets STAFF, so nobody can sign up as ADMIN or MANAGER */
+        boolean callerIsAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        if (!callerIsAdmin) {
+            request.setRole(UserRole.STAFF.getValue());
+        }
 
         UserRegisterResponseDTO response = new UserRegisterResponseDTO();
 
