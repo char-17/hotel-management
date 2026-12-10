@@ -8,8 +8,12 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
+
+    /* A reservation has one invoice at most; check-out and manual invoices both look here first */
+    Optional<Invoice> findByReservationReservationId(Long reservationId);
 
     /* Sum of all paid invoices — total revenue for the dashboard.
        UPPER() removed: paymentStatus is now an enum stored as exact-case STRING. */

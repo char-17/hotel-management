@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /* Aggregates hotel statistics for the admin/manager dashboard */
 @Service
@@ -47,8 +48,9 @@ public class DashboardService {
                 : 0.0);
 
         /* Today's expected check-ins — enum-based status query */
-        stats.setTodayCheckIns(
-                reservationRepository.countByCheckInDateAndStatus(today, ReservationStatus.CONFIRMED));
+        /* Everyone due today who has not arrived; unconfirmed bookings were left out of the figure */
+        stats.setTodayCheckIns(reservationRepository.countByCheckInDateAndStatusIn(today,
+                List.of(ReservationStatus.PENDING, ReservationStatus.CONFIRMED)));
 
         /* Today's expected check-outs — enum-based status query */
         stats.setTodayCheckOuts(
@@ -57,9 +59,8 @@ public class DashboardService {
         /* Reservation counts — enum-based status queries */
         stats.setActiveReservations(
                 reservationRepository.countByStatus(ReservationStatus.CHECKED_IN));
-        stats.setPendingReservations(
-                reservationRepository.countByStatus(ReservationStatus.CONFIRMED)
-                        + reservationRepository.countByStatus(ReservationStatus.PENDING));
+        /* "Pending" means not yet confirmed; confirmed bookings were counted here as well */
+        stats.setPendingReservations(reservationRepository.countByStatus(ReservationStatus.PENDING));
 
         /* Revenue from invoices */
         stats.setTotalRevenue(invoiceRepository.sumPaidAmount());

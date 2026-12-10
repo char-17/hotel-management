@@ -2,6 +2,7 @@ package com.hotel_management.service;
 
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.User;
+import com.hotel_management.model.enums.UserRole;
 import com.hotel_management.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -36,27 +37,27 @@ public class UserService {
         return userRepository.findByRole(role, pageable);
     }
 
-    /* Create a new user with encoded password — used by StaffController */
-    @Transactional
-    public User createUser(User user) {
-        if (user.getPassword() != null && !user.getPassword().isEmpty()) {
-            user.setPassword(passwordEncoder.encode(user.getPassword()));
-        }
-        return userRepository.save(user);
-    }
-
     @Transactional(readOnly = true)
     public Optional<User> getUserByUsername(String username) {
         return userRepository.findByUsername(username);
     }
 
     @Transactional
-    public User updateUser(Long id, User updatedUser) {
+    public User updateUser(Long id, User updatedUser, String actingUsername) {
+        /* Same role check as sign-up: 99 or no role was stored and the account then acted as a client */
+        UserRole.of(updatedUser.getRole());
         return userRepository.findById(id).map(existingUser -> {
+            VersionCheck.requireCurrent(updatedUser.getVersion(), existingUser.getVersion());
+            /* Taking the admin role away is as final as deleting the account; checked before anything changes */
+            if (isAdmin(existingUser.getRole()) && !isAdmin(updatedUser.getRole())) {
+                requireRemovableAdmin(existingUser, actingUsername);
+            }
+
             /* Check if username is being changed and ensure uniqueness */
             if (!existingUser.getUsername().equals(updatedUser.getUsername())) {
                 if (userRepository.existsByUsernameAndIdNot(updatedUser.getUsername(), id)) {
-                    throw new RuntimeException("Username '" + updatedUser.getUsername() + "' is already taken.");
+                    /* IllegalArgumentException is answered with 400; a bare RuntimeException became 500 on /api/staff */
+                    throw new IllegalArgumentException("Username '" + updatedUser.getUsername() + "' is already taken.");
                 }
                 existingUser.setUsername(updatedUser.getUsername());
             }
@@ -78,10 +79,35 @@ public class UserService {
 
     /* Throw exception instead of returning boolean — consistent with other services */
     @Transactional
-    public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new MyResourceNotFoundException("User not found with id: " + id);
+    public void deleteUser(Long id, String actingUsername) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new MyResourceNotFoundException("User not found with id: " + id));
+        if (isAdmin(user.getRole())) {
+            requireRemovableAdmin(user, actingUsername);
         }
-        userRepository.deleteById(id);
+        userRepository.delete(user);
+    }
+
+    /* 404 unless the id is a staff account, so the staff endpoint cannot reach admins or other users */
+    @Transactional(readOnly = true)
+    public void requireStaff(Long id) {
+        userRepository.findById(id)
+                .filter(user -> Integer.valueOf(UserRole.STAFF.getValue()).equals(user.getRole()))
+                .orElseThrow(() -> new MyResourceNotFoundException("Staff member not found with id: " + id));
+    }
+
+    private static boolean isAdmin(Integer role) {
+        return Integer.valueOf(UserRole.ADMIN.getValue()).equals(role);
+    }
+
+    /* The admin panel must never be left without anyone able to open it: no admin removes their own
+       access, and the last admin cannot be removed by anybody */
+    private void requireRemovableAdmin(User admin, String actingUsername) {
+        if (admin.getUsername().equals(actingUsername)) {
+            throw new IllegalArgumentException("You cannot delete your own account or give up your own admin role");
+        }
+        if (userRepository.countByRole(UserRole.ADMIN.getValue()) <= 1) {
+            throw new IllegalArgumentException("This is the only administrator; make another one first");
+        }
     }
 }

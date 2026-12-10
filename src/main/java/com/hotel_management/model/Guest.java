@@ -6,6 +6,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Version;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Past;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,12 +26,18 @@ public class Guest {
     @Version
     private Long version;
 
+    /* A guest record without a name was accepted and could not be found again */
+    @NotBlank(message = "First name is required")
     private String firstName;
+    @NotBlank(message = "Last name is required")
     private String lastName;
+    /* Optional (walk-in guests), but a given address must be one */
+    @Email(message = "Email must be valid")
     private String email;
     private String phone;
     private String address;
     /* LocalDate instead of String — proper date handling and JPA column mapping */
+    @Past(message = "Date of birth must be in the past")
     private LocalDate dateOfBirth;
 
     /* Passport/visa tracking for international guests */

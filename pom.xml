@@ -130,6 +130,13 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <!-- "mvnw spring-boot:run" is local work, so it runs the dev profile; the built jar has no
+                     default and must be started with a profile -->
+                <configuration>
+                    <profiles>
+                        <profile>dev</profile>
+                    </profiles>
+                </configuration>
             </plugin>
         </plugins>
     </build>

@@ -7,6 +7,7 @@ import com.hotel_management.dtoRequestResponse.UserRegisterResponseDTO;
 import com.hotel_management.model.enums.UserRole;
 import com.hotel_management.service.LoginService;
 import com.hotel_management.service.RegistrationService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -31,30 +32,18 @@ public class AuthController {
                                                                 Authentication authentication) {
 
         /* This endpoint is public, but the admin screen also creates users through it. Only a signed-in
-           admin may choose the role; everyone else gets STAFF, so nobody can sign up as ADMIN or MANAGER */
+           admin may choose the role; everyone else gets CLIENT, which opens no hotel data. A stranger who
+           signed up as STAFF could read salaries and guests' passport numbers */
         boolean callerIsAdmin = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
         if (!callerIsAdmin) {
-            request.setRole(UserRole.STAFF.getValue());
+            request.setRole(UserRole.CLIENT.getValue());
         }
 
-        UserRegisterResponseDTO response = new UserRegisterResponseDTO();
-
-        /* Reject empty/incomplete requests before checking the database */
-        if (request.isEmpty()) {
-            response.setRegistrationErrorMessage("All required fields must be filled.");
-            return ResponseEntity.badRequest().body(response);
-        }
-
-        /* Check if username is already taken */
-        Boolean userExists = userRegistrationService.checkIfUsernameExist(request);
-        if (userExists) {
-            response.setRegistrationErrorMessage("Username already exists in the system, choose another one!");
-            return ResponseEntity.badRequest().body(response);
-        }
-
-        /* Register the new user and build the response (password excluded for security) */
+        /* Register the new user and build the response (password excluded for security). Missing fields
+           are rejected by @Valid and a taken name by the service, both answered with 400 */
         userRegistrationService.registerNewUser(request);
+        UserRegisterResponseDTO response = new UserRegisterResponseDTO();
         response.setUsername(request.getUsername());
         response.setFirstName(request.getFirstName());
         response.setLastName(request.getLastName());
@@ -68,12 +57,10 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO loginDTO) {
-        LoginResponseDTO response = new LoginResponseDTO();
-        response = loginService.login(loginDTO);
-        return ResponseEntity.ok(response);
-
-
+    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO loginDTO,
+                                                  HttpServletRequest request) {
+        /* The caller's address is part of the key for the wrong-password pause */
+        return ResponseEntity.ok(loginService.login(loginDTO, request.getRemoteAddr()));
     }
 }
 

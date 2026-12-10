@@ -1,6 +1,7 @@
 package com.hotel_management.dtoRequestResponse;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.hotel_management.model.enums.UserRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,8 +27,8 @@ public class UserRegisterRequestDTO {
 
     private String gender;
 
-    /* Defaults to STAFF (3) if not specified */
-    private Integer role = 3;
+    /* Defaults to CLIENT (4): access to hotel data is only granted when somebody asks for it by name */
+    private Integer role = UserRole.CLIENT.getValue();
 
     @NotBlank(message = "Email is required")
     @Email(message = "Email must be valid")
@@ -98,14 +99,5 @@ public class UserRegisterRequestDTO {
 
     public void setRole(Integer role) {
         this.role = role;
-    }
-
-    /* Return true if all required fields are null or blank */
-    public boolean isEmpty() {
-        boolean usernameEmpty = (username == null || username.trim().isEmpty());
-        boolean passwordEmpty = (password == null || password.trim().isEmpty());
-        boolean emailEmpty = (email == null || email.trim().isEmpty());
-        boolean roleEmpty = (role == null);
-        return usernameEmpty && passwordEmpty && emailEmpty && roleEmpty;
     }
 }

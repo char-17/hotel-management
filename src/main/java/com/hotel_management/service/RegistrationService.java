@@ -6,9 +6,7 @@ import com.hotel_management.model.enums.UserRole;
 import com.hotel_management.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.Arrays;
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 
 
 @Service
@@ -23,9 +21,16 @@ public class RegistrationService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /* The only place an account is created: sign-up and the staff screen both come here, so the
+       same rules hold for both */
+    @Transactional
     public User registerNewUser(UserRegisterRequestDTO registrationDTO) {
+        /* Two accounts with one name would leave that name unable to sign in */
+        if (userRepository.existsByUsername(registrationDTO.getUsername())) {
+            throw new IllegalArgumentException("Username already exists in the system, choose another one!");
+        }
         /* Validate that the role value maps to a valid UserRole enum entry */
-        validateRole(registrationDTO.getRole());
+        UserRole.of(registrationDTO.getRole());
 
         User user = new User();
         user.setLastName(registrationDTO.getLastName());
@@ -39,23 +44,4 @@ public class RegistrationService {
         user.setDateOfBirth(registrationDTO.getDateOfBirth());
         return userRepository.save(user);
     }
-
-    /* Reject role values that don't match any UserRole enum entry */
-    private void validateRole(Integer role) {
-        if (role == null) {
-            throw new IllegalArgumentException("Role is required");
-        }
-        boolean valid = Arrays.stream(UserRole.values())
-                .anyMatch(ur -> ur.getValue() == role);
-        if (!valid) {
-            throw new IllegalArgumentException("Invalid role value: " + role);
-        }
-    }
-
-
-    /* Check if a username is already taken — returns true if it exists (regardless of password) */
-    public Boolean checkIfUsernameExist(UserRegisterRequestDTO registrationDTO) {
-        return userRepository.findByUsername(registrationDTO.getUsername()).isPresent();
-    }
-
 }

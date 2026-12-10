@@ -34,13 +34,44 @@ public class FrontDeskService {
         this.invoiceRepository = invoiceRepository;
     }
 
+    /* Used when a reservation is edited: the new status goes through the same rules as the desk
+       actions, so the room and the invoice follow. Setting the field directly skipped all of that */
+    @Transactional
+    public Reservation changeStatus(Long reservationId, ReservationStatus target) {
+        return switch (target) {
+            case CONFIRMED -> confirm(reservationId);
+            case CHECKED_IN -> checkIn(reservationId);
+            case CHECKED_OUT -> checkOut(reservationId);
+            case CANCELLED -> cancel(reservationId);
+            case NO_SHOW -> markNoShow(reservationId);
+            case PENDING -> throw new IllegalArgumentException("A reservation cannot go back to PENDING");
+        };
+    }
+
+    /* The guest never arrived — only possible before check-in */
+    private Reservation markNoShow(Long reservationId) {
+        Reservation reservation = findReservation(reservationId);
+        if (reservation.getStatus() != ReservationStatus.PENDING
+                && reservation.getStatus() != ReservationStatus.CONFIRMED) {
+            throw new IllegalArgumentException(
+                    "Cannot mark as no-show — reservation status is '" + reservation.getStatus() + "'");
+        }
+        reservation.setStatus(ReservationStatus.NO_SHOW);
+        return reservationRepository.save(reservation);
+    }
+
+    /* One lookup for every desk action instead of a copy in each */
+    private Reservation findReservation(Long reservationId) {
+        return reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new MyResourceNotFoundException(
+                        "Reservation not found with id: " + reservationId));
+    }
+
     /* Check-in: validates reservation is PENDING or CONFIRMED, then sets
        reservation → CHECKED_IN and room → OCCUPIED */
     @Transactional
     public Reservation checkIn(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
-                .orElseThrow(() -> new MyResourceNotFoundException(
-                        "Reservation not found with id: " + reservationId));
+        Reservation reservation = findReservation(reservationId);
 
         /* Enum comparison replaces string equalsIgnoreCase */
         ReservationStatus currentStatus = reservation.getStatus();
@@ -54,6 +85,22 @@ public class FrontDeskService {
         Room room = reservation.getRoom();
         if (room == null) {
             throw new IllegalArgumentException("Reservation has no room assigned");
+        }
+
+        /* Guests arrive during their stay: a booking for 2031 could be checked in today, which marked
+           the room occupied for years */
+        LocalDate today = LocalDate.now();
+        if (today.isBefore(reservation.getCheckInDate())) {
+            throw new IllegalArgumentException("This stay starts on " + reservation.getCheckInDate()
+                    + "; check-in opens that day");
+        }
+        if (!today.isBefore(reservation.getCheckOutDate())) {
+            throw new IllegalArgumentException("This stay ended on " + reservation.getCheckOutDate());
+        }
+        /* One guest party per room at a time, whatever the room's status says: an occupied room set to
+           AVAILABLE by hand took a second guest */
+        if (reservationRepository.existsByRoomIdAndStatus(room.getId(), ReservationStatus.CHECKED_IN)) {
+            throw new IllegalArgumentException("Room " + room.getRoomNumber() + " already has a guest checked in");
         }
 
         /* Only AVAILABLE rooms can accept a check-in */
@@ -76,9 +123,7 @@ public class FrontDeskService {
        (nights × room price per night). */
     @Transactional
     public Reservation checkOut(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
-                .orElseThrow(() -> new MyResourceNotFoundException(
-                        "Reservation not found with id: " + reservationId));
+        Reservation reservation = findReservation(reservationId);
 
         /* Enum comparison replaces string equalsIgnoreCase */
         if (reservation.getStatus() != ReservationStatus.CHECKED_IN) {
@@ -106,6 +151,11 @@ public class FrontDeskService {
 
     /* Calculates stay cost (nights × room price) and persists an invoice linked to the reservation */
     private void generateInvoice(Reservation reservation) {
+        /* One invoice per reservation (unique in the database). One issued by hand before check-out is
+           kept as it is: creating a second failed, and the guest could not be checked out */
+        if (invoiceRepository.findByReservationReservationId(reservation.getReservationId()).isPresent()) {
+            return;
+        }
         Room room = reservation.getRoom();
         if (room == null || room.getRoomPrice() == null) {
             return;
@@ -131,9 +181,7 @@ public class FrontDeskService {
     /* Cancel a PENDING or CONFIRMED reservation — frees the room slot */
     @Transactional
     public Reservation cancel(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
-                .orElseThrow(() -> new MyResourceNotFoundException(
-                        "Reservation not found with id: " + reservationId));
+        Reservation reservation = findReservation(reservationId);
 
         /* Enum comparison replaces string equalsIgnoreCase */
         ReservationStatus currentStatus = reservation.getStatus();
@@ -154,9 +202,7 @@ public class FrontDeskService {
     /* Confirm a PENDING reservation */
     @Transactional
     public Reservation confirm(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
-                .orElseThrow(() -> new MyResourceNotFoundException(
-                        "Reservation not found with id: " + reservationId));
+        Reservation reservation = findReservation(reservationId);
 
         /* Enum comparison replaces string equalsIgnoreCase */
         if (reservation.getStatus() != ReservationStatus.PENDING) {

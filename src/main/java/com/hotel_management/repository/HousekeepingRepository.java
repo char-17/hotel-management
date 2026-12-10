@@ -13,4 +13,9 @@ public interface HousekeepingRepository extends JpaRepository<Housekeeping, Long
 
     /* Find tasks by room and status — enum-based, no case sensitivity needed */
     List<Housekeeping> findByRoomIdAndStatus(Long roomId, HousekeepingStatus status);
+
+    /* A room or employee with tasks is kept until the tasks are gone */
+    boolean existsByRoomId(Long roomId);
+
+    boolean existsByEmployeeEmployeeId(Long employeeId);
 }

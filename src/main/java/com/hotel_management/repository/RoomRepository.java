@@ -13,6 +13,11 @@ import java.util.List;
 
 public interface RoomRepository extends JpaRepository<Room, Long> {
 
+    /* Room numbers are unique; the second form ignores the room being edited */
+    boolean existsByRoomNumber(String roomNumber);
+
+    boolean existsByRoomNumberAndIdNot(String roomNumber, Long id);
+
     /* Find rooms by status — useful for availability checks and housekeeping queues */
     List<Room> findByRoomStatus(RoomStatus roomStatus);
 
@@ -22,13 +27,14 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     /* Paginated version for API list endpoints */
     Page<Room> findByRoomStatus(RoomStatus roomStatus, Pageable pageable);
 
-    /* Find rooms with NO overlapping non-cancelled reservations for the given date range.
+    /* Find rooms with NO overlapping reservations for the given date range. Cancelled and no-show
+       bookings free the room, as in ReservationRepository.findOverlapping.
        Booking entity removed — reservations are the single source of truth. */
     @Query("SELECT r FROM Room r WHERE r.roomStatus <> 'OUT_OF_ORDER' " +
             "AND r.id NOT IN (" +
             "  SELECT res.room.id FROM Reservation res " +
             "  WHERE res.checkInDate < :checkOut AND res.checkOutDate > :checkIn " +
-            "  AND (res.status IS NULL OR res.status <> 'CANCELLED')" +
+            "  AND (res.status IS NULL OR res.status NOT IN ('CANCELLED', 'NO_SHOW'))" +
             ")")
     List<Room> findAvailableRooms(@Param("checkIn") LocalDate checkIn,
                                   @Param("checkOut") LocalDate checkOut);
@@ -39,7 +45,7 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
             "AND r.id NOT IN (" +
             "  SELECT res.room.id FROM Reservation res " +
             "  WHERE res.checkInDate < :checkOut AND res.checkOutDate > :checkIn " +
-            "  AND (res.status IS NULL OR res.status <> 'CANCELLED')" +
+            "  AND (res.status IS NULL OR res.status NOT IN ('CANCELLED', 'NO_SHOW'))" +
             ")")
     List<Room> findAvailableRoomsByType(@Param("checkIn") LocalDate checkIn,
                                         @Param("checkOut") LocalDate checkOut,

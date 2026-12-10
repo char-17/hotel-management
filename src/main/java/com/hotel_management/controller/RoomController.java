@@ -19,7 +19,8 @@ import java.util.List;
 @RestController
 /* Standardized: /api/rooms — was /api/auth/rooms */
 @RequestMapping("/api/rooms")
-/* Admins and managers can manage rooms */
+/* Admins and managers can read rooms (managers pick them for bookings and cleaning tasks); only admins
+   change them, as only the admin panel has a rooms screen. Managers could change prices and delete rooms */
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class RoomController {
 
@@ -30,6 +31,7 @@ public class RoomController {
         this.roomService = roomService;
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<Room> createRoom(@Valid @RequestBody Room room) {
         /* Service.save() always returns the persisted entity — null check removed */
@@ -42,12 +44,14 @@ public class RoomController {
         return ResponseEntity.ok(roomService.getRoomById(roomId));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{roomId}")
     public ResponseEntity<Room> updateRoom(@PathVariable Long roomId, @Valid @RequestBody Room roomDetails) {
         /* Service throws MyResourceNotFoundException if not found — null check removed */
         return ResponseEntity.ok(roomService.updateRoom(roomId, roomDetails));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{roomId}")
     public ResponseEntity<Void> deleteRoom(@PathVariable Long roomId) {
         roomService.deleteRoom(roomId);

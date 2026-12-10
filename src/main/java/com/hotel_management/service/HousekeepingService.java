@@ -1,10 +1,12 @@
 package com.hotel_management.service;
 
 import com.hotel_management.exceptions.MyResourceNotFoundException;
+import com.hotel_management.model.Employee;
 import com.hotel_management.model.Housekeeping;
 import com.hotel_management.model.HousekeepingStatus;
 import com.hotel_management.model.Room;
 import com.hotel_management.model.RoomStatus;
+import com.hotel_management.repository.EmployeeRepository;
 import com.hotel_management.repository.HousekeepingRepository;
 import com.hotel_management.repository.RoomRepository;
 import org.springframework.data.domain.Page;
@@ -19,21 +21,25 @@ public class HousekeepingService {
 
     private final HousekeepingRepository housekeepingRepository;
     private final RoomRepository roomRepository;
+    /* The employee is loaded by id: one given only by id was answered with 500 */
+    private final EmployeeRepository employeeRepository;
 
     public HousekeepingService(HousekeepingRepository housekeepingRepository,
-                               RoomRepository roomRepository) {
+                               RoomRepository roomRepository,
+                               EmployeeRepository employeeRepository) {
         this.housekeepingRepository = housekeepingRepository;
         this.roomRepository = roomRepository;
+        this.employeeRepository = employeeRepository;
     }
 
-    /* Creates a housekeeping task; validates that the referenced room exists */
+    /* Creates a housekeeping task; validates that the referenced room and employee exist */
     @Transactional
     public Housekeeping createHousekeepingTask(Housekeeping housekeeping) {
-        if (housekeeping.getRoom() != null && housekeeping.getRoom().getId() != null) {
-            Room room = roomRepository.findById(housekeeping.getRoom().getId())
-                    .orElseThrow(() -> new MyResourceNotFoundException("Room not found"));
-            housekeeping.setRoom(room);
-        }
+        /* Creating never overwrites: with the id and version of an existing task, save() updated it */
+        housekeeping.setHousekeepingId(null);
+        housekeeping.setVersion(null);
+        housekeeping.setRoom(findRoom(housekeeping.getRoom()));
+        housekeeping.setEmployee(findEmployee(housekeeping.getEmployee()));
         return housekeepingRepository.save(housekeeping);
     }
 
@@ -48,14 +54,17 @@ public class HousekeepingService {
     public Housekeeping updateHousekeepingTask(Long taskId, Housekeeping housekeepingDetails) {
         /* Fetch existing task or throw 404 */
         Housekeeping housekeeping = getHousekeepingTaskById(taskId);
+        VersionCheck.requireCurrent(housekeepingDetails.getVersion(), housekeeping.getVersion());
 
         /* Enum comparison replaces string equalsIgnoreCase */
         HousekeepingStatus previousStatus = housekeeping.getStatus();
         housekeeping.setTaskDate(housekeepingDetails.getTaskDate());
         housekeeping.setTaskDescription(housekeepingDetails.getTaskDescription());
         housekeeping.setStatus(housekeepingDetails.getStatus());
-        housekeeping.setRoom(housekeepingDetails.getRoom());
-        housekeeping.setEmployee(housekeepingDetails.getEmployee());
+        /* Stored records, not the request's copies: saving the copied room below would have written the
+           request's version of the room back over the real one */
+        housekeeping.setRoom(findRoom(housekeepingDetails.getRoom()));
+        housekeeping.setEmployee(findEmployee(housekeepingDetails.getEmployee()));
 
         Housekeeping saved = housekeepingRepository.save(housekeeping);
 
@@ -71,6 +80,24 @@ public class HousekeepingService {
         }
 
         return saved;
+    }
+
+    /* Optional links: a task may name its room and the employee doing it */
+    private Room findRoom(Room requested) {
+        if (requested == null || requested.getId() == null) {
+            return null;
+        }
+        return roomRepository.findById(requested.getId())
+                .orElseThrow(() -> new MyResourceNotFoundException("Room not found with id: " + requested.getId()));
+    }
+
+    private Employee findEmployee(Employee requested) {
+        if (requested == null || requested.getEmployeeId() == null) {
+            return null;
+        }
+        return employeeRepository.findById(requested.getEmployeeId())
+                .orElseThrow(() -> new MyResourceNotFoundException(
+                        "Employee not found with id: " + requested.getEmployeeId()));
     }
 
     @Transactional

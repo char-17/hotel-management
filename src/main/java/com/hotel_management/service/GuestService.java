@@ -3,6 +3,7 @@ package com.hotel_management.service;
 import com.hotel_management.exceptions.MyResourceNotFoundException;
 import com.hotel_management.model.Guest;
 import com.hotel_management.repository.GuestRepository;
+import com.hotel_management.repository.ReservationRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -12,13 +13,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class GuestService {
 
     private final GuestRepository guestRepository;
+    /* Read before a guest is deleted: a guest with reservations stays */
+    private final ReservationRepository reservationRepository;
 
-    public GuestService(GuestRepository guestRepository) {
+    public GuestService(GuestRepository guestRepository, ReservationRepository reservationRepository) {
         this.guestRepository = guestRepository;
+        this.reservationRepository = reservationRepository;
     }
 
     @Transactional
     public Guest createGuest(Guest guest) {
+        /* Creating never overwrites: with the id and version of an existing guest, save() updated it */
+        guest.setGuestID(null);
+        guest.setVersion(null);
         return guestRepository.save(guest);
     }
 
@@ -32,6 +39,7 @@ public class GuestService {
     @Transactional
     public Guest updateGuest(Long guestId, Guest guestDetails) {
         Guest guest = getGuestById(guestId);
+        VersionCheck.requireCurrent(guestDetails.getVersion(), guest.getVersion());
         guest.setFirstName(guestDetails.getFirstName());
         guest.setLastName(guestDetails.getLastName());
         guest.setEmail(guestDetails.getEmail());
@@ -46,10 +54,12 @@ public class GuestService {
 
     @Transactional
     public void deleteGuest(Long guestId) {
-        if (!guestRepository.existsById(guestId)) {
-            throw new MyResourceNotFoundException("Guest not found with id: " + guestId);
+        Guest guest = getGuestById(guestId);
+        /* The stay history needs the guest; the database refused the delete with a 500 */
+        if (reservationRepository.existsByGuestGuestID(guestId)) {
+            throw new IllegalArgumentException("This guest has reservations, so the record is kept");
         }
-        guestRepository.deleteById(guestId);
+        guestRepository.delete(guest);
     }
 
     /* Paginated list — replaces old List<Guest> return for scalability */
